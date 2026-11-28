@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import sharp from 'sharp';
+import sharp, { type OverlayOptions } from 'sharp';
 
 /**
  * واترمارک «لوگو + قدیر لوله آنلاین» روی همه عکس‌ها — روی خود فایل، نه روکش CSS که با یک کلیک برداشته شود.
@@ -39,7 +39,7 @@ export async function addWatermark(input: Buffer, mime: string): Promise<Buffer 
   const { dominant } = await img.stats();
   const graphic = dominant.r > 225 && dominant.g > 225 && dominant.b > 225;
 
-  let layer: sharp.OverlayOptions;
+  let layer: OverlayOptions;
   if (graphic) {
     // یک کاشی: نشان مورب با فاصله دورش؛ sharp آن را روی کل تصویر تکرار می‌کند
     const mark = await makeMark(Math.round(Math.min(Math.max(width * 0.3, 180), 420)), DOC_OPACITY, loadDocBadge);

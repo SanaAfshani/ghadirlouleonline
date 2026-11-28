@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import sharp, { type OutputInfo } from 'sharp';
 import { prisma } from '@/shared/lib/prisma';
 
 /**
@@ -30,7 +30,7 @@ export class InvalidImageError extends Error {}
 export async function saveImage(file: File, profile: ImageProfile = 'default'): Promise<string> {
   const { maxSide, quality } = IMAGE_PROFILES[profile] ?? IMAGE_PROFILES.default;
   const input = Buffer.from(await file.arrayBuffer());
-  let output: { data: Buffer; info: sharp.OutputInfo };
+  let output: { data: Buffer; info: OutputInfo };
   try {
     output = await sharp(input, { animated: file.type === 'image/gif' })
       .rotate() // جهت درست بر اساس EXIF عکس موبایل
