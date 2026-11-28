@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Clock } from 'lucide-react';
 import { openDayLabel, type MarketStatus as Status } from '@/shared/lib/market';
 import { cn } from '@/shared/lib/utils';
@@ -40,8 +40,8 @@ const messages = defineMessages({
   },
 });
 
-function remaining(iso: string | null, now: number, locale: Locale) {
-  if (!iso) return null;
+function remaining(iso: string | null, now: number | null, locale: Locale) {
+  if (!iso || now === null) return null;
   const t = messages[locale];
   const mins = Math.max(0, Math.round((new Date(iso).getTime() - now) / 60000));
   if (mins > 24 * 60) return null;
@@ -57,15 +57,23 @@ function remaining(iso: string | null, now: number, locale: Locale) {
 const timeOf = (market: Status, locale: Locale) => digits(market.nextChangeLabel ?? '', locale);
 const dayOf = (market: Status, locale: Locale) => openDayLabel(market.nextOpenDay ?? '', locale);
 
+/**
+ * ساعت برای شمارش معکوس. سرور (و رندر hydration) null می‌گیرد و «… دیگر» نمی‌نویسد: HTML صفحه
+ * (ISR) چند دقیقه قبل ساخته شده و دقیقه‌ای که مرورگر حساب می‌کند با آن نمی‌خواند (خطای hydration #418).
+ * بلافاصله بعد از hydration ساعت مرورگر جایگزین می‌شود. به دقیقه گرد می‌شود تا snapshot بین دو خواندن ثابت بماند.
+ */
+const subscribeClock = (onChange: () => void) => {
+  const timer = setInterval(onChange, 30_000);
+  return () => clearInterval(timer);
+};
+const clockNow = () => Math.floor(Date.now() / 60_000) * 60_000;
+const serverClock = () => null;
+
 /** وضعیت بازار: «باز است · تا ۱۷:۰۰» یا «بسته است · بازگشایی فردا ۰۹:۰۰» */
 export function MarketStatus({ market, tone = 'light', className }: { market: Status; tone?: 'light' | 'dark'; className?: string }) {
   const locale = useLocale();
   const t = messages[locale];
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useSyncExternalStore(subscribeClock, clockNow, serverClock);
 
   const left = remaining(market.nextChangeAt, now, locale);
   const dark = tone === 'dark';

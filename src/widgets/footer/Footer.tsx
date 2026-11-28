@@ -218,7 +218,8 @@ export function Footer({ categories, content }: { categories: NavCategory[]; con
         </div>
 
         <div className="mt-10 lg:mt-16 py-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
-          <p>© <span className="num">{year}</span> {siteName} — <strong className="text-slate-200">{exclusiveTitle}</strong>. {content.rights}</p>
+          <p>© {/* صفحه ISR است: در دقایق اول سال نو HTML هنوز سال قبل را دارد و مرورگر سال جدید را — اختلاف عمدی و بی‌خطر */}
+          <span className="num" suppressHydrationWarning>{year}</span> {siteName} — <strong className="text-slate-200">{exclusiveTitle}</strong>. {content.rights}</p>
           <nav aria-label={t.legal} className="flex items-center gap-4">
             {content.legalLinks.map((l) => (
               <Link key={l.id} href={l.link} className="hover:text-white transition-colors">{l.label}</Link>
