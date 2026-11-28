@@ -27,10 +27,14 @@ export function localizePath(href: string, locale: Locale): string {
   return `/${locale}${href}`;
 }
 
-/** '/en/products' ← { locale: 'en', path: '/products' }؛ آدرس بدون پیشوند فارسی است */
+/**
+ * '/en/products' ← { locale: 'en', path: '/products' }؛ آدرس بدون پیشوند فارسی است.
+ * '/fa/products' هم ← '/products': در رندر از پیش‌ساخته usePathname مسیر داخلیِ بازنویسی‌شده را می‌دهد
+ * و بدون این، سوییچ زبان لینک '/en/fa/...' (۴۰۴) می‌ساخت.
+ */
 export function splitLocalePath(pathname: string): { locale: Locale; path: string } {
   const match = pathname.match(/^\/([a-z]{2})(?=\/|$)(.*)$/);
-  if (match && isLocale(match[1]) && match[1] !== defaultLocale) {
+  if (match && isLocale(match[1])) {
     return { locale: match[1], path: match[2] || '/' };
   }
   return { locale: defaultLocale, path: pathname };
