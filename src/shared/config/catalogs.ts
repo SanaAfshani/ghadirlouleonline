@@ -10,6 +10,8 @@ export type CatalogDef = {
   subtitle: string;
   /** متن معرفی روی جلد */
   intro: string;
+  /** عنوان و معرفی صفحه ورق‌زدنی در نسخه انگلیسی سایت — خود فایل PDF فارسی است */
+  en: { title: string; intro: string };
   /** اسلاگ محصول‌ها، به همین ترتیب در کاتالوگ می‌آیند */
   products: string[];
   /** صفحه پایانی — راهنمای انتخاب و سفارش */
@@ -28,6 +30,11 @@ export const CATALOGS: Record<string, CatalogDef> = {
       'دریچه، درب و طوقه پایه سیمانی تقویت‌شده با نانوذرات\nآب و فاضلاب · مخابرات · گاز · برق · شهرک صنعتی · مبلمان شهری',
     intro:
       'مجموعه‌ای از دریچه و تجهیزات پیش‌ساخته کامپوزیتی که به‌جای چدن در شبکه‌های شهری نصب می‌شوند: بدون ارزش بازیافتی و در نتیجه بدون انگیزه سرقت، مقاوم در برابر خوردگی و سبک‌تر از نمونه چدنی هم‌اندازه.',
+    en: {
+      title: 'Composite manhole covers catalogue',
+      intro:
+        'Prefabricated composite covers and frames installed in urban networks in place of cast iron: no scrap value and so no reason to steal them, corrosion-resistant and lighter than a cast-iron cover of the same size.',
+    },
     products: [
       'composite-manhole-covers',
       'telecom-covers',
@@ -61,6 +68,11 @@ export const CATALOGS: Record<string, CatalogDef> = {
       'شیرآلات پلیمری · آبیاری بارانی و آبپاش\nلوله لی‌فلت و نخدار · اتصالات قطره‌ای · اتصالات رزوه‌ای U-PVC',
     intro:
       'تجهیزات کامل شبکه آبیاری تحت فشار، از شیر و رایزر و آبپاش تا نوار تیپ و اتصالات: مقاوم در برابر آفتاب و املاح آب، سبک و بدون خوردگی، با قیمت و نصبی مقرون‌به‌صرفه‌تر از نمونه فلزی هم‌اندازه.',
+    en: {
+      title: 'Irrigation valves and equipment catalogue',
+      intro:
+        'Complete equipment for pressurised irrigation networks, from valves, risers and sprinklers to drip tape and fittings: resistant to sunlight and water minerals, light and corrosion-free, and cheaper to buy and install than metal parts of the same size.',
+    },
     products: [
       'polymer-valves',
       'sprinkler-irrigation-equipment',

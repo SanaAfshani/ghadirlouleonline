@@ -77,5 +77,5 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // API، فایل‌های ثابت و مسیرهای بدون زبان (sitemap، robots، llms.txt، media) از proxy رد نمی‌شوند؛
   // هر مسیری که پسوند فایل دارد (عکس، فونت، pdf) هم همین‌طور
-  matcher: ['/((?!api/|_next/|media/|uploads/|images/|videos/|catalogs/|favicon\\.ico|sitemap\\.xml|robots\\.txt|llms\\.txt|.*\\.[a-zA-Z0-9]{2,5}$).*)'],
+  matcher: ['/((?!api/|_next/|media/|uploads/|images/|videos/|favicon\\.ico|sitemap\\.xml|robots\\.txt|llms\\.txt|.*\\.[a-zA-Z0-9]{2,5}$).*)'],
 };

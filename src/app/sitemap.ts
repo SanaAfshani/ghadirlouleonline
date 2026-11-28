@@ -6,6 +6,7 @@ import { parseCertificates } from '@/shared/lib/site-settings';
 import { isTranslated } from '@/shared/lib/translations';
 import { getSection } from '@/shared/content/server';
 import { factoryGallery } from '@/shared/content/pages/factory';
+import { getCatalogList } from '@/shared/lib/catalog-pages';
 import { localeTag, localizePath, locales, type Locale } from '@/shared/i18n/config';
 
 export const dynamic = 'force-dynamic';
@@ -33,12 +34,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const abs = (u: string | null | undefined) => (u ? (u.startsWith('http') ? u : `${baseUrl}${u.startsWith('/') ? '' : '/'}${u}`) : null);
   const imgs = (list: (string | null | undefined)[]) => list.map(abs).filter((u): u is string => !!u);
 
-  const [categories, { products, projects, pricesUpdatedAt }, posts, settings, gallery] = await Promise.all([
+  const [categories, { products, projects, pricesUpdatedAt }, posts, settings, gallery, catalogs] = await Promise.all([
     getPublishedCategories(),
     getSitemapData(),
     getPublishedBlogPosts(),
     getSiteSettingsMap(),
     getSection(factoryGallery, 'fa'),
+    getCatalogList('en'),
   ]);
 
   // lastmod فقط وقتی تاریخ واقعی داریم؛ صفحات ثابت بدون lastmod (تاریخ ساختگی بدتر از نبودنش است)
@@ -94,5 +96,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ? localized(baseUrl, '/certificates', { changeFrequency: 'monthly', priority: 0.75, images: imgs(certificates.map((c) => c.image)) })
     : [];
 
-  return [...staticPages, ...categoryPages, ...productPages, ...blogPages, ...projectsIndex, ...projectPages, ...certificatesPage];
+  // فهرست انگلیسی فقط برای دانستن «ترجمه دارد یا نه»؛ آدرس‌ها بی‌زبان‌اند و localized هر دو نسخه را می‌سازد
+  const catalogPages = catalogs.length
+    ? [
+        // /en/catalogs بدون هیچ کاتالوگ ترجمه‌شده noindex است و در سایت‌مپ نمی‌آید
+        ...localized(baseUrl, '/catalogs', { changeFrequency: 'monthly', priority: 0.7 }, catalogs.some((c) => c.translated)),
+        ...catalogs.flatMap((c) => localized(baseUrl, c.path, { changeFrequency: 'monthly', priority: 0.65, images: imgs([c.cover]) }, c.translated)),
+      ]
+    : [];
+
+  return [...staticPages, ...categoryPages, ...productPages, ...catalogPages, ...blogPages, ...projectsIndex, ...projectPages, ...certificatesPage];
 }

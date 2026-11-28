@@ -10,6 +10,21 @@ export function isImageCatalog(file: CatalogFile): file is CatalogFile & { pages
   return Array.isArray(file.pages) && file.pages.length > 0;
 }
 
+/** اسلاگ کاتالوگ ساخته‌شده از دیتابیس (`/api/catalogs/<slug>/pdf`) — همان کاتالوگ روی چند محصول نشسته است */
+export function generatedCatalogSlug(file: CatalogFile): string | null {
+  return file.url?.match(/^\/api\/catalogs\/([a-z0-9-]+)\/pdf$/)?.[1] ?? null;
+}
+
+/**
+ * صفحه ورق‌زدنی کاتالوگ. کاتالوگ ساخته‌شده یک صفحه مشترک دارد (نه یکی برای هر محصول)؛
+ * کاتالوگ آپلودی زیر صفحه محصول خودش است و شماره‌اش از ۱ (ترتیب فرم ادمین).
+ */
+export function catalogPagePath(file: CatalogFile, index: number, product: { slug: string; categorySlug: string }): string {
+  const slug = generatedCatalogSlug(file);
+  if (slug) return `/catalogs/${slug}`;
+  return `/products/${encodeURIComponent(product.categorySlug)}/${encodeURIComponent(product.slug)}/catalog/${index + 1}`;
+}
+
 /** تعداد صفحه‌های نمایشی — PDF تعداد صفحه‌اش را از قبل نمی‌دانیم */
 export function pageCount(file: CatalogFile) {
   return isImageCatalog(file) ? file.pages.length : 0;

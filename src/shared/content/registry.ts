@@ -15,12 +15,14 @@ import { privacyPage, termsPage } from './pages/legal';
 import { factoryPage } from './pages/factory';
 import { certificatesPage } from './pages/certificates';
 import { officialRepresentativePage } from './pages/official-representative';
+import { catalogsPage } from './pages/catalogs';
 
 /** همه صفحه‌هایی که در پنل «محتوای صفحات» ویرایش می‌شوند، به ترتیب نمایش در پنل */
 export const CONTENT_PAGES: ContentPage[] = [
   globalPage,
   homePage,
   productsPage,
+  catalogsPage,
   pricesPage,
   trackPage,
   aboutPage,

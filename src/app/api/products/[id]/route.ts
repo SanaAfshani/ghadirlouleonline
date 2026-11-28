@@ -113,6 +113,7 @@ export async function PUT(request: NextRequest, { params }: Props) {
     // نسخه cache‌شده صفحه محصول، فهرست‌ها (layout /products همه زیرمسیرها از جمله آدرس قبلی را می‌گیرد) و صفحه اصلی
     revalidateLocalized(`/products/${product.category.slug}/${product.slug}`);
     revalidateLocalized('/products', 'layout');
+    revalidateLocalized('/catalogs', 'layout');
     revalidateLocalized('/');
 
     scheduleAutoTranslate('product', product.id);
@@ -138,6 +139,7 @@ export async function DELETE(request: NextRequest, { params }: Props) {
     }
     revalidateLocalized(`/products/${product.category.slug}/${product.slug}`);
     revalidateLocalized('/products', 'layout');
+    revalidateLocalized('/catalogs', 'layout');
     revalidateLocalized('/');
     return NextResponse.json({ success: true, message: 'محصول حذف شد' });
   } catch (error) {

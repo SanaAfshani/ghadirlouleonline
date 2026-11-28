@@ -590,7 +590,7 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
               <p className="mb-4 text-sm leading-7 text-[var(--muted-foreground)]">
                 {copy.catalogIntro}
               </p>
-              <ProductCatalogs catalogs={catalogs} productName={product.name} />
+              <ProductCatalogs catalogs={catalogs} product={{ slug: product.slug, categorySlug: product.category.slug }} />
             </section>
           )}
 

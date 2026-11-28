@@ -115,6 +115,7 @@ export async function POST(request: NextRequest) {
     // صفحه‌ها با ISR ساخته می‌شوند — بدون این، محصول تازه تا پایان تایمر revalidate در فهرست‌ها دیده نمی‌شود
     revalidateLocalized(`/products/${product.category.slug}/${product.slug}`);
     revalidateLocalized('/products', 'layout');
+    revalidateLocalized('/catalogs', 'layout');
     revalidateLocalized('/');
 
     scheduleAutoTranslate('product', product.id);

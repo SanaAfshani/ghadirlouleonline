@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // service worker کاتالوگ‌های آفلاین: مرورگر همیشه نسخه تازه‌اش را بگیرد تا تغییر آن بلافاصله برسد
+  async headers() {
+    return [{ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }] }];
+  },
   // هر دامنه‌ای جز دامنه اصلی همان محتوا را با ۲۰۰ برمی‌گرداند و برای گوگل محتوای تکراری است.
   // فهرست در siteConfig.altDomains است: www و دامنه .com هر دو با ۳۰۱ به دامنه اصلی می‌روند تا
   // اعتبار و لینک‌ها بین چند آدرس تقسیم نشود.
