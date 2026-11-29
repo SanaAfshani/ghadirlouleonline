@@ -91,7 +91,7 @@ export function HeroSection({ categories, board, content }: { categories: NavCat
               aria-label={t.searchLabel}
               className="w-full h-14 rounded-2xl bg-white text-[var(--ink)] placeholder:text-slate-400 ps-12 pe-28 shadow-2xl"
             />
-            <button type="submit" className="absolute end-2 top-2 bottom-2 px-5 rounded-xl bg-[var(--ink)] text-white font-bold text-sm">
+            <button type="submit" className="absolute end-1.5 top-1.5 bottom-1.5 px-5 rounded-xl bg-[var(--ink)] text-white font-bold text-sm">
               {content.searchButton}
             </button>
           </form>
@@ -137,7 +137,10 @@ export function HeroSection({ categories, board, content }: { categories: NavCat
         </div>
 
         <div className="min-w-0">
-          <HeroBoard initial={board} />
+          {/* تابلو صاف و تخت می‌ماند (متن روی سطح سه‌بعدی تار رندر می‌شد)؛ فقط یک خط نور آرام دور لبه‌اش می‌چرخد */}
+          <div className="border-beam rounded-[var(--radius-panel)]">
+            <HeroBoard initial={board} />
+          </div>
           <button onClick={() => open()} className="mt-3 w-full h-12 rounded-2xl border border-white/15 bg-white/5 backdrop-blur text-sm font-bold flex items-center justify-center gap-2 hover:bg-white/10 transition-colors">
             <Headphones className="w-4.5 h-4.5 text-[var(--accent-text)]" />
             {content.consultButton}
@@ -157,7 +160,7 @@ export function HeroSection({ categories, board, content }: { categories: NavCat
       <a
         href="#prices"
         aria-label={t.toPrices}
-        className="absolute bottom-1 lg:bottom-2 left-1/2 -translate-x-1/2 grid place-items-center w-8 h-8 text-[var(--accent)] motion-safe:animate-bounce"
+        className="absolute bottom-0 lg:bottom-1 left-1/2 -translate-x-1/2 grid place-items-center w-11 h-11 text-[var(--accent)] motion-safe:animate-bounce"
       >
         <ChevronDown className="w-5 h-5" strokeWidth={3} />
       </a>

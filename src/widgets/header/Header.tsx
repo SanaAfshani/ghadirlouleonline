@@ -90,7 +90,7 @@ function Logo({ compact = false }: { compact?: boolean }) {
   const { siteName, legalName, logo } = useSiteSettings();
   const t = useMessages(messages);
   return (
-    <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label={fill(t.home, { name: siteName })}>
+    <Link href="/" className="tap flex items-center gap-2.5 shrink-0" aria-label={fill(t.home, { name: siteName })}>
       <Image src={logo} alt="" width={44} height={44} className={cn('object-contain', compact ? 'w-9 h-9' : 'w-11 h-11')} priority />
       <span className="leading-tight whitespace-nowrap">
         <span className={cn('block font-black text-[var(--foreground)]', compact ? 'text-[15px]' : 'text-lg')}>{siteName}</span>

@@ -16,6 +16,7 @@ import { defineMessages, fill } from '@/shared/i18n/messages';
 import { digits } from '@/shared/i18n/format';
 import type { ContentOf } from '@/shared/content/types';
 import type { contactChannels, contactHero, contactLocations, contactProjectCta } from '@/shared/content/pages/contact';
+import { RevealGroup, RevealItem } from '@/shared/ui/Reveal';
 
 export type ContactInfoItem = {
   icon: 'phone' | 'mail' | 'map' | 'clock' | 'rubika';
@@ -167,15 +168,11 @@ export function ContactPageClient({ contactInfo, locations, whatsappUrl, about, 
 
       <section className="section-padding">
         <div className="container-main grid grid-cols-1 lg:grid-cols-[1fr_1.4fr] gap-8 lg:gap-12 items-start">
-          <div className="space-y-3">
-            {contactInfo.map(({ icon, title, items }, i) => {
+          <RevealGroup className="space-y-3">
+            {contactInfo.map(({ icon, title, items }) => {
               return (
-                <motion.div
+                <RevealItem
                   key={title}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.06 }}
                   className="group flex gap-4 p-5 rounded-3xl border border-[var(--border)] transition-colors hover:border-[var(--accent)]/40"
                 >
                   {icon === 'rubika' ? (
@@ -192,11 +189,12 @@ export function ContactPageClient({ contactInfo, locations, whatsappUrl, about, 
                       {items.filter((it) => it.text).map((it) => (
                         <li key={it.text}>
                           {icon === 'rubika' ? (
-                            <RubikaButton className="block mt-0.5 font-bold hover:text-[var(--accent-text)] transition-colors">
+                            <RubikaButton className="flex items-center min-h-11 lg:min-h-0 lg:block mt-0.5 font-bold hover:text-[var(--accent-text)] transition-colors">
                               <span dir="ltr">{it.text}</span>
                             </RubikaButton>
                           ) : it.href ? (
-                            <a href={it.href} dir={it.ltr ? 'ltr' : undefined} className="block mt-0.5 font-bold hover:text-[var(--accent-text)] transition-colors rtl:text-right num break-all">
+                            // لمسی: ناحیه لمس دست‌کم ۴۴ پیکسل (یک خط متن حدود ۲۴ پیکسل بود)
+                            <a href={it.href} dir={it.ltr ? 'ltr' : undefined} className="flex items-center min-h-11 lg:min-h-0 lg:block mt-0.5 font-bold hover:text-[var(--accent-text)] transition-colors rtl:text-right num break-all">
                               {icon === 'phone' ? digits(it.text, locale) : it.text}
                             </a>
                           ) : (
@@ -206,7 +204,7 @@ export function ContactPageClient({ contactInfo, locations, whatsappUrl, about, 
                       ))}
                     </ul>
                   </div>
-                </motion.div>
+                </RevealItem>
               );
             })}
             {whatsappUrl && (
@@ -218,7 +216,7 @@ export function ContactPageClient({ contactInfo, locations, whatsappUrl, about, 
                 </span>
               </a>
             )}
-          </div>
+          </RevealGroup>
 
           <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="rounded-[var(--radius-panel)] border border-[var(--border)] p-6 sm:p-10">
             <Link

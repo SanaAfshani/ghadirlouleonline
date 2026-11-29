@@ -18,6 +18,7 @@ import { getSection } from '@/shared/content/server';
 import { staticPageMetadata } from '@/shared/content/metadata';
 import { catalogsHero, catalogsSeo } from '@/shared/content/pages/catalogs';
 import { OfflineBadge } from '@/features/catalogs/OfflineBadge';
+import { RevealGroup, RevealItem } from '@/shared/ui/Reveal';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -68,9 +69,9 @@ export default async function CatalogsPage({ params }: Props) {
           {items.length === 0 ? (
             <p className="text-center text-[var(--muted-foreground)]">{t.empty}</p>
           ) : (
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <RevealGroup as="ul" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((c) => (
-                <li key={c.path}>
+                <RevealItem as="li" key={c.path}>
                   <Link
                     href={c.path}
                     className="group flex h-full flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--accent)] transition-colors"
@@ -105,9 +106,9 @@ export default async function CatalogsPage({ params }: Props) {
                       <span className="mt-auto pt-2 text-sm font-black text-[var(--accent-text)]">{t.view}</span>
                     </div>
                   </Link>
-                </li>
+                </RevealItem>
               ))}
-            </ul>
+            </RevealGroup>
           )}
         </div>
       </section>

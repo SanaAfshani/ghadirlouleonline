@@ -12,6 +12,7 @@ import type { homeServices } from '@/shared/content/pages/home';
 import { IconTile, type IconTone } from '@/shared/ui/IconTile';
 import { RubikaButton } from '@/shared/ui/RubikaButton';
 import { RubikaIcon } from '@/shared/ui/RubikaIcon';
+import { TiltCard } from '@/shared/ui/TiltCard';
 
 const messages = defineMessages({
   fa: { whatsapp: 'واتس‌اپ', rubika: 'روبیکا' },
@@ -81,15 +82,20 @@ export function ServicesSection({ content }: { content: ContentOf<typeof homeSer
               {services.map(({ id, title, desc }, i) => (
                 <motion.li
                   key={id}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, y: 20, rotateX: 14 }}
+                  whileInView={{ opacity: 1, y: 0, rotateX: 0, transitionEnd: { transform: 'none' } }}
                   viewport={{ once: true }}
-                  transition={{ delay: i * 0.07 }}
-                  className={`group rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur p-3.5 sm:p-5 transition-colors hover:bg-white/[0.07] hover:border-white/20 ${i === services.length - 1 && services.length % 2 === 1 ? 'col-span-2' : ''}`}
+                  transition={{ delay: i * 0.07, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ transformPerspective: 900 }}
+                  className={i === services.length - 1 && services.length % 2 === 1 ? 'col-span-2' : undefined}
                 >
-                  <IconTile icon={SERVICE_ICONS[id] ?? ShieldCheck} tone={TONES[i % TONES.length]} />
-                  <h3 className="mt-2.5 sm:mt-3 font-bold text-[14px] sm:text-base text-white leading-6">{title}</h3>
-                  <p className="mt-1 text-xs sm:text-sm text-slate-400 leading-6 sm:leading-7">{desc}</p>
+                  <TiltCard className="group h-full rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur p-3.5 sm:p-5 transition-colors hover:bg-white/[0.07] hover:border-white/20">
+                    <span className="tilt-pop inline-block">
+                      <IconTile icon={SERVICE_ICONS[id] ?? ShieldCheck} tone={TONES[i % TONES.length]} />
+                    </span>
+                    <h3 className="mt-2.5 sm:mt-3 font-bold text-[14px] sm:text-base text-white leading-6">{title}</h3>
+                    <p className="mt-1 text-xs sm:text-sm text-slate-400 leading-6 sm:leading-7">{desc}</p>
+                  </TiltCard>
                 </motion.li>
               ))}
             </ul>

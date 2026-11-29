@@ -10,6 +10,8 @@ import { digits } from '@/shared/i18n/format';
 import { defineMessages, fill } from '@/shared/i18n/messages';
 import type { ContentOf } from '@/shared/content/types';
 import type { blogHero } from '@/shared/content/pages/blog';
+import { TiltCard } from '@/shared/ui/TiltCard';
+import { RevealGroup, RevealItem } from '@/shared/ui/Reveal';
 
 const messages = defineMessages({
   fa: { readTime: '{n} دقیقه مطالعه', minutes: '{n} دقیقه', readMore: 'خواندن مقاله' },
@@ -49,7 +51,8 @@ export function BlogListClient({ posts, hero }: { posts: BlogPostCard[]; hero: C
       <div className="container-main section-padding space-y-10">
         {featured && (
           <motion.article>
-            <Link href={`/blog/${featured.slug}`} className="group grid grid-cols-1 md:grid-cols-[1.2fr_1fr] rounded-[var(--radius-panel)] border border-[var(--border)] overflow-hidden">
+            <TiltCard max={3} className="rounded-[var(--radius-panel)]">
+            <Link href={`/blog/${featured.slug}`} className="group grid grid-cols-1 md:grid-cols-[1.2fr_1fr] rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--background)] overflow-hidden">
               <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[360px] bg-[var(--muted)]">
                 <Cover src={featured.coverImage} alt={featured.title} sizes="(max-width:768px) 100vw, 55vw" />
               </div>
@@ -66,17 +69,21 @@ export function BlogListClient({ posts, hero }: { posts: BlogPostCard[]; hero: C
                 </span>
               </div>
             </Link>
+            </TiltCard>
           </motion.article>
         )}
 
         {rest.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
-            {rest.map((post, i) => (
-              <motion.article key={post.slug} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (i % 3) * 0.06 }}>
+          <RevealGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+            {rest.map((post) => (
+              <RevealItem key={post.slug}>
+              <article>
                 <Link href={`/blog/${post.slug}`} className="group block">
-                  <div className="relative aspect-[16/10] rounded-3xl overflow-hidden bg-[var(--muted)]">
-                    <Cover src={post.coverImage} alt={post.title} sizes="(max-width:640px) 100vw, 33vw" />
-                  </div>
+                  <TiltCard className="rounded-3xl">
+                    <div className="relative aspect-[16/10] rounded-3xl overflow-hidden bg-[var(--muted)]">
+                      <Cover src={post.coverImage} alt={post.title} sizes="(max-width:640px) 100vw, 33vw" />
+                    </div>
+                  </TiltCard>
                   <div className="mt-4 flex items-center gap-3 text-xs text-[var(--muted-foreground)] num">
                     <span className="font-bold text-[var(--accent-text)]">{post.tag}</span>
                     <span>{post.date}</span>
@@ -85,9 +92,10 @@ export function BlogListClient({ posts, hero }: { posts: BlogPostCard[]; hero: C
                   <h3 className="mt-2 font-black text-[17px] leading-8 line-clamp-2 group-hover:text-[var(--accent-text)] transition-colors">{digits(post.title, locale)}</h3>
                   {post.excerpt && <p className="mt-1.5 text-sm leading-7 text-[var(--muted-foreground)] line-clamp-2">{digits(post.excerpt, locale)}</p>}
                 </Link>
-              </motion.article>
+              </article>
+              </RevealItem>
             ))}
-          </div>
+          </RevealGroup>
         )}
 
         {posts.length === 0 && <p className="text-center text-[var(--muted-foreground)] py-16">{hero.emptyText}</p>}

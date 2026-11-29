@@ -126,7 +126,7 @@ export default async function PricesPage({ params }: Props) {
                 <section id={g.categorySlug} className="scroll-mt-44" aria-labelledby={`h-${g.categorySlug}`}>
                   <div className="flex items-end justify-between gap-3 mb-4">
                     <h2 id={`h-${g.categorySlug}`} className="text-xl sm:text-2xl font-black">{fill(t.groupHeading, { name: g.categoryName })}</h2>
-                    <Link href={g.href} className="text-sm font-bold text-[var(--accent-text)] shrink-0">{t.allSizes}</Link>
+                    <Link href={g.href} className="tap text-sm font-bold text-[var(--accent-text)] shrink-0">{t.allSizes}</Link>
                   </div>
                   <LivePriceTable
                     initial={board}

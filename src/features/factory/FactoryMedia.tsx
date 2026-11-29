@@ -11,6 +11,8 @@ import { defineMessages, fill } from '@/shared/i18n/messages';
 import { useLocale, useMessages } from '@/shared/i18n/LocaleProvider';
 import type { ContentOf } from '@/shared/content/types';
 import type { factoryGallery, factoryVideos } from '@/shared/content/pages/factory';
+import { TiltCard } from '@/shared/ui/TiltCard';
+import { RevealGroup, RevealItem } from '@/shared/ui/Reveal';
 
 type FactoryVideo = ContentOf<typeof factoryVideos>['items'][number];
 type FactoryPhotoGroup = ContentOf<typeof factoryGallery>['groups'][number];
@@ -54,11 +56,11 @@ export function FactoryVideos({ videos: all }: { videos: FactoryVideo[] }) {
 
   return (
     <>
-    <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+    <RevealGroup as="ul" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
       {visible.map((v) => {
         const seconds = videoSeconds(v.duration);
         return (
-          <li key={v.id} className="group">
+          <RevealItem as="li" key={v.id} className="group">
             <div className="relative aspect-[9/16] overflow-hidden rounded-[var(--radius-panel)] bg-[var(--ink)]">
               <video
                 data-factory-video
@@ -89,10 +91,10 @@ export function FactoryVideos({ videos: all }: { videos: FactoryVideo[] }) {
               <span className="min-w-0 line-clamp-2">{v.title}</span>
               {seconds > 0 && <span className="shrink-0 text-xs font-medium text-[var(--muted-foreground)] num">{digits(duration(seconds), locale)}</span>}
             </p>
-          </li>
+          </RevealItem>
         );
       })}
-    </ul>
+    </RevealGroup>
     {videos.length > VIDEOS_PREVIEW && (
       <button
         type="button"
@@ -134,9 +136,10 @@ export function FactoryPhotos({ title, photos }: { title: string; photos: Factor
 
   return (
     <>
-      <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <RevealGroup as="ul" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {photos.map((p, i) => (
-          <li key={p.id} className={tileClass(i, photos.length)}>
+          <RevealItem as="li" key={p.id} className={tileClass(i, photos.length)}>
+            <TiltCard className="h-full rounded-[var(--radius-panel)]">
             <button
               type="button"
               onClick={() => setIndex(i)}
@@ -150,13 +153,15 @@ export function FactoryPhotos({ title, photos }: { title: string; photos: Factor
                 sizes={i === 0 ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 25vw, 50vw'}
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
               />
-              <span className="absolute top-2 end-2 w-8 h-8 rounded-lg bg-black/40 text-white grid place-items-center opacity-0 group-hover:opacity-100 transition-opacity">
+              {/* لمسی hover ندارد؛ آنجا نشان «بزرگ‌نمایی» همیشه پیداست تا کاربر بداند عکس باز می‌شود */}
+              <span className="absolute top-2 end-2 w-8 h-8 rounded-lg bg-black/40 text-white grid place-items-center opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                 <Expand className="w-4 h-4" />
               </span>
             </button>
-          </li>
+            </TiltCard>
+          </RevealItem>
         ))}
-      </ul>
+      </RevealGroup>
       <ImageLightbox images={photos.map((p) => p.image)} name={title} index={index} onIndex={setIndex} onClose={close} />
     </>
   );

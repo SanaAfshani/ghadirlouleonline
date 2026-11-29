@@ -72,7 +72,7 @@ export function LatestPrices({ board: initial, content }: { board: PriceBoard; c
             <span className="opacity-60 num">{fill(t.rows, { n: digits(line.items.length, locale) })}</span>
             <ArrowLeft className="w-4 h-4 ltr:rotate-180" />
           </Link>
-          <Link href="/prices" className="text-sm font-bold text-[var(--muted-foreground)] hover:text-[var(--foreground)]">{content.allPricesLabel}</Link>
+          <Link href="/prices" className="tap text-sm font-bold text-[var(--muted-foreground)] hover:text-[var(--foreground)]">{content.allPricesLabel}</Link>
         </div>
       </div>
     </section>

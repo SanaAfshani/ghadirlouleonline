@@ -417,7 +417,7 @@ export function LivePriceTable({ initial, productIds, limit, showProduct = false
                   {has.dimensions && <td className="px-4 py-3.5 text-xs num leading-6">{digits(unitsLabel(r.dimensions, locale), locale) || '—'}</td>}
                   {showProduct && (
                     <td className="px-4 py-3.5 whitespace-nowrap">
-                      <Link href={r.href} className="text-[var(--accent-text)] font-semibold hover:underline">{r.productName}</Link>
+                      <Link href={r.href} className="tap text-[var(--accent-text)] font-semibold hover:underline">{r.productName}</Link>
                     </td>
                   )}
                   <td className="px-4 py-3.5">
@@ -477,7 +477,7 @@ export function LivePriceTable({ initial, productIds, limit, showProduct = false
                 </div>
               )}
               {showProduct && (
-                <Link href={r.href} className="text-xs font-semibold text-[var(--accent-text)]">{r.productName}</Link>
+                <Link href={r.href} className="tap text-xs font-semibold text-[var(--accent-text)]">{r.productName}</Link>
               )}
               <div className="mt-2 flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">

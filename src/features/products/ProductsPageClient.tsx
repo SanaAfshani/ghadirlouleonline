@@ -76,7 +76,7 @@ export function ProductsPageClient({ hero, categories, products }: ProductsPageC
                       )}
                     </div>
                     {/* روی گوشی باریک متن انگلیسی بلندتر است؛ فقط از sm به بالا جمع نشود */}
-                    <Link href={`/products/${category.slug}`} className="min-w-0 text-sm font-bold text-[var(--accent-text)] flex items-center gap-1 sm:shrink-0">
+                    <Link href={`/products/${category.slug}`} className="tap min-w-0 text-sm font-bold text-[var(--accent-text)] flex items-center gap-1 sm:shrink-0">
                       <span className="min-w-0">{fill(t.categoryLink, { name: category.name })}</span> <ChevronLeft className="w-4 h-4 shrink-0 ltr:rotate-180" />
                     </Link>
                   </div>

@@ -11,6 +11,7 @@ import { digits } from '@/shared/i18n/format';
 import { defineMessages } from '@/shared/i18n/messages';
 import type { ContentOf } from '@/shared/content/types';
 import type { faqCta, faqHero } from '@/shared/content/pages/faq';
+import { RevealGroup, RevealItem } from '@/shared/ui/Reveal';
 
 const messages = defineMessages({
   fa: { all: 'همه', general: 'عمومی', search: 'جستجو در سوالات...', empty: '{t.empty}' },
@@ -95,7 +96,7 @@ export function FAQPageClient({ faqs, hero, cta }: Props) {
                 type="button"
                 onClick={() => setActiveCategory(cat)}
                 aria-pressed={activeCategory === cat}
-                className={`shrink-0 h-9 px-4 rounded-lg text-sm font-bold whitespace-nowrap transition-colors ${
+                className={`shrink-0 h-11 sm:h-9 px-4 rounded-lg text-sm font-bold whitespace-nowrap transition-colors ${
                   activeCategory === cat
                     ? 'bg-[var(--foreground)] text-[var(--background)]'
                     : 'border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--foreground)]/30'
@@ -109,11 +110,11 @@ export function FAQPageClient({ faqs, hero, cta }: Props) {
           {filtered.length === 0 ? (
             <p className="text-center py-12 text-[var(--muted-foreground)]">{t.empty}</p>
           ) : (
-            <div className="rounded-3xl border border-[var(--border)] divide-y divide-[var(--border)]">
+            <RevealGroup key={activeCategory} className="rounded-3xl border border-[var(--border)] divide-y divide-[var(--border)]">
               {filtered.map((faq) => {
                 const isOpen = openId === faq.id;
                 return (
-                  <div key={faq.id}>
+                  <RevealItem key={faq.id}>
                     <button
                       type="button"
                       onClick={() => setOpenId(isOpen ? null : faq.id)}
@@ -134,10 +135,10 @@ export function FAQPageClient({ faqs, hero, cta }: Props) {
                         <p className="px-5 sm:px-7 pb-6 -mt-1 text-[15px] leading-8 text-[var(--muted-foreground)]">{digits(faq.a, locale)}</p>
                       </div>
                     </div>
-                  </div>
+                  </RevealItem>
                 );
               })}
-            </div>
+            </RevealGroup>
           )}
 
           <div className="mt-12 rounded-[var(--radius-panel)] bg-[var(--ink)] text-white p-7 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">

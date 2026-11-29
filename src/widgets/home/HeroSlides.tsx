@@ -97,7 +97,7 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
 
       {many && (
         <div
-          className="absolute bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2"
+          className="absolute bottom-14 sm:bottom-[4.25rem] left-1/2 -translate-x-1/2 z-10 flex items-center"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
@@ -110,10 +110,15 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
               onBlur={() => setPaused(false)}
               aria-label={fill(t.slide, { n: i + 1, total: slides.length })}
               aria-current={i === active}
-              className={`h-2.5 rounded-full transition-all ${
-                i === active ? 'w-7 bg-[var(--accent)]' : 'w-2.5 bg-white/50 hover:bg-white/80'
-              }`}
-            />
+              // ناحیه لمس: ۴۴ پیکسل ارتفاع و دست‌کم ۲۴ عرض (WCAG 2.5.8)؛ نقطه دیده‌شده همان اندازه قبلی است
+              className="group grid place-items-center h-11 min-w-6 px-1"
+            >
+              <span
+                className={`block h-2.5 rounded-full transition-all ${
+                  i === active ? 'w-7 bg-[var(--accent)]' : 'w-2.5 bg-white/50 group-hover:bg-white/80'
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}

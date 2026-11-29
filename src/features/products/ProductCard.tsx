@@ -5,6 +5,7 @@ import { Link } from '@/shared/i18n/Link';
 import { ArrowLeft, Table2 } from 'lucide-react';
 import { CategoryThumb } from '@/widgets/header/Header';
 import { cn } from '@/shared/lib/utils';
+import { TiltCard } from '@/shared/ui/TiltCard';
 import type { ProductListItem } from '@/shared/lib/serializers';
 import { supplyStatusLabel, type SupplyStatus } from '@/shared/lib/supply-status';
 import { useLocale, useMessages } from '@/shared/i18n/LocaleProvider';
@@ -39,10 +40,10 @@ export function ProductCard({ product, className }: { product: ProductListItem; 
   const specs = product.specList.slice(0, 2);
 
   return (
-    <div className={cn('h-full rounded-3xl', className)}>
+    <TiltCard className={cn('h-full rounded-3xl', className)}>
       <Link
         href={href}
-        className="group h-full flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--background)] overflow-hidden hover:-translate-y-1 hover:shadow-[0_24px_48px_-24px_rgba(15,23,42,0.35)] transition-[transform,box-shadow] duration-300"
+        className="group h-full flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--background)] overflow-hidden hover:shadow-[0_24px_48px_-24px_rgba(15,23,42,0.35)] transition-shadow duration-300"
       >
         <div className="relative aspect-[4/3] bg-[var(--muted)] overflow-hidden">
           {product.image ? (
@@ -110,6 +111,6 @@ export function ProductCard({ product, className }: { product: ProductListItem; 
           </div>
         </div>
       </Link>
-    </div>
+    </TiltCard>
   );
 }

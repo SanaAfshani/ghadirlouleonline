@@ -75,7 +75,8 @@ export function Footer({ categories, content }: { categories: NavCategory[]; con
   // فارسی سال شمسی، انگلیسی میلادی
   const year = new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', { year: 'numeric' }).format(new Date());
 
-  const linkCls = 'block py-1.5 text-sm text-slate-400 hover:text-[var(--accent-text)] transition-colors';
+  // لمسی: فاصله واقعی (py-3 = ۴۴ پیکسل) به‌جای لایه .tap — در فهرست عمودی، لایه نامرئی ناحیه لینک‌های کناری را می‌پوشاند
+  const linkCls = 'block py-1.5 [@media(pointer:coarse)]:py-3 text-sm text-slate-400 hover:text-[var(--accent-text)] transition-colors';
 
   return (
     <footer className="relative mt-16 bg-[var(--ink)] text-slate-300 overflow-hidden pb-bottom-nav print:hidden">
@@ -90,7 +91,7 @@ export function Footer({ categories, content }: { categories: NavCategory[]; con
               <Image src={logo} alt="" width={52} height={52} className="w-12 h-12 object-contain" />
               <span className="text-xl font-black text-white">{siteName}</span>
             </Link>
-            <Link href="/official-representative" className="mt-4 inline-flex items-center gap-1.5 text-sm font-black text-[var(--accent-text)] hover:underline">
+            <Link href="/official-representative" className="tap mt-4 inline-flex items-center gap-1.5 text-sm font-black text-[var(--accent-text)] hover:underline">
               <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden />
               <strong>{exclusiveTitle}</strong>
             </Link>
@@ -185,7 +186,7 @@ export function Footer({ categories, content }: { categories: NavCategory[]; con
                   <span className="leading-7">
                     <span className="block text-xs text-slate-500">{t.factory}</span>
                     {factoryAddress}
-                    <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-bold text-[var(--accent-text)] hover:underline">
+                    <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="tap flex items-center gap-1 text-xs font-bold text-[var(--accent-text)] hover:underline">
                       <MapPin className="w-3.5 h-3.5" /> {t.directions}
                     </a>
                   </span>
@@ -222,7 +223,7 @@ export function Footer({ categories, content }: { categories: NavCategory[]; con
           <span className="num" suppressHydrationWarning>{year}</span> {siteName} — <strong className="text-slate-200">{exclusiveTitle}</strong>. {content.rights}</p>
           <nav aria-label={t.legal} className="flex items-center gap-4">
             {content.legalLinks.map((l) => (
-              <Link key={l.id} href={l.link} className="hover:text-white transition-colors">{l.label}</Link>
+              <Link key={l.id} href={l.link} className="tap hover:text-white transition-colors">{l.label}</Link>
             ))}
           </nav>
         </div>

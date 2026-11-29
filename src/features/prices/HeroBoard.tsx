@@ -58,7 +58,7 @@ export function HeroBoard({ initial, rows = 5 }: { initial: PriceBoard; rows?: n
   const items = grade ? line.items.filter((i) => i.grade === grade) : line.items;
 
   return (
-    <div className="corner-marks rounded-[var(--radius-panel)] border border-white/10 bg-[var(--ink-2)]/75 backdrop-blur-md shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] overflow-hidden">
+    <div className="corner-marks rounded-[var(--radius-panel)] border border-white/10 bg-[var(--ink-2)] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] overflow-hidden">
       <div className="px-4 sm:px-5 pt-4 sm:pt-5 flex items-center justify-between gap-3">
         <div>
           <p className="text-white font-black">{t.title}</p>
@@ -143,10 +143,10 @@ export function HeroBoard({ initial, rows = 5 }: { initial: PriceBoard; rows?: n
       </ul>
 
       <div className="px-4 sm:px-5 py-3.5 border-t border-white/[0.06] flex items-center justify-between gap-3 text-xs">
-        <Link href={line.href} className="flex items-center gap-1 font-bold text-[var(--accent-text)]">
+        <Link href={line.href} className="tap flex items-center gap-1 font-bold text-[var(--accent-text)]">
           {fill(t.fullTable, { name: line.categoryName })} <span className="text-slate-500 num">({digits(line.items.length, locale)})</span>
         </Link>
-        <Link href="/prices" className="flex items-center gap-1 text-slate-300 hover:text-white">
+        <Link href="/prices" className="tap flex items-center gap-1 text-slate-300 hover:text-white">
           {t.allPrices} <ArrowLeft className="w-3.5 h-3.5 ltr:rotate-180" />
         </Link>
       </div>

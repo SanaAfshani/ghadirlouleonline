@@ -13,6 +13,7 @@ import { ImageGuard } from '@/shared/ui/ImageGuard';
 import { resolveLocale } from '@/shared/i18n/server';
 import { getSection } from '@/shared/content/server';
 import { globalFooter, globalHeader } from '@/shared/content/pages/global';
+import { SmoothScroll } from '@/shared/ui/SmoothScroll';
 
 /**
  * این لایه عمداً force-dynamic ندارد.
@@ -48,6 +49,9 @@ export default async function MainLayout({
       <div className="site contents">
         <ConsultProvider>
           <QuoteCartProvider>
+            {/* نوار پیشرفت اسکرول — فقط CSS (globals.css)، تزئینی */}
+            <div aria-hidden className="scroll-progress" />
+            <SmoothScroll />
             <div className="flex flex-col min-h-screen">
               <Header categories={categories} content={header} />
               <main className="flex-1 pt-[var(--nav-height)]">{children}</main>

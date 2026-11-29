@@ -19,7 +19,7 @@ export function BlogPreview({ posts, content, locale }: { posts: BlogPost[]; con
             <p className="tech-label">{content.eyebrow}</p>
             <h2 id="blog-title" className="mt-1.5 text-lg sm:text-xl font-black">{content.title}</h2>
           </div>
-          <Link href="/blog" className="shrink-0 flex items-center gap-1 text-sm font-bold text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+          <Link href="/blog" className="tap shrink-0 flex items-center gap-1 text-sm font-bold text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
             {content.allLabel} <ArrowLeft className="w-4 h-4 ltr:rotate-180" />
           </Link>
         </div>

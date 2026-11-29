@@ -25,6 +25,7 @@ import { localeAlternates, resolveLocale } from '@/shared/i18n/server';
 import { getSection } from '@/shared/content/server';
 import { homeBlog, homeFactory, homeHero, homePrices, homeProductLines, homeSeo, homeServices } from '@/shared/content/pages/home';
 import { ogImage } from '@/shared/lib/og-image';
+import { StackedSections } from '@/shared/ui/StackedSections';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -69,15 +70,16 @@ export default async function HomePage({ params }: Props) {
       <JsonLd data={organizationSchema(settings)} />
       <JsonLd data={localBusinessSchema(settings)} />
       <JsonLd data={websiteSchema(settings)} />
+      {/* بخش‌ها با اسکرول مثل کارت روی هم می‌آیند (StackedSections) */}
+      <StackedSections>
       <HeroSection categories={categories} board={board} content={hero} />
       {/*
         بخش‌هایی که خودشان انیمیشن ورود دارند (ServicesSection
         و تیترها) دست‌نخورده می‌مانند؛ بقیه با همان حرکت داخل Reveal می‌آیند تا کل صفحه یکدست باشد.
         هرو پوشانده نمی‌شود — اولین چیز صفحه است و نباید منتظر اسکرول بماند.
       */}
-      <Reveal>
-        <LatestPrices board={board} content={prices} />
-      </Reveal>
+      {/* قیمت‌ها بدون انیمیشن ورود (محوشدن) — همیشه واضح */}
+      <LatestPrices board={board} content={prices} />
       <ProductLinesSection categories={categories} content={productLines} locale={locale} />
       <ServicesSection content={services} />
       <Reveal>
@@ -98,6 +100,7 @@ export default async function HomePage({ params }: Props) {
       <Reveal>
         <SeoContent html={settings.homeSeoContent} />
       </Reveal>
+      </StackedSections>
     </>
   );
 }

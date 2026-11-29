@@ -1010,6 +1010,112 @@ html[dir='rtl'] :is(input, textarea, select)[dir='ltr']:not(.text-left) {
   transform-style: preserve-3d;
 }
 .tilt-card .tilt-pop { transform: translateZ(30px); }
+/* درخشش نوری که دنبال موس می‌آید (TiltCard) — گوشه‌ها از خود کارت */
+/* گردی گوشه از کلاس خود کارت (rounded-*) می‌آید؛ این قاعده بیرون از لایه‌های تیلویند است و نباید آن را بازنویسی کند */
+.tilt-card { position: relative; }
+.tilt-card[data-tilting] { box-shadow: 0 30px 60px -30px rgba(15, 23, 42, 0.45); }
+.tilt-glare {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.28), transparent 55%);
+  opacity: 0; transition: opacity 0.3s ease; mix-blend-mode: soft-light;
+}
+.tilt-card[data-tilting] .tilt-glare { opacity: 1; }
+/* لمسی: کج‌شدن ندارد؛ به‌جایش با فشردن کمی فرو می‌رود تا کاربر بداند لمسش ثبت شد (scale جدا از transform است و با آن تداخل ندارد) */
+@media (hover: none) {
+  .tilt-card { transition: scale 0.15s ease; -webkit-tap-highlight-color: transparent; }
+  .tilt-card:active { scale: 0.97; }
+}
+
+/*
+  مقطع سه‌بعدی لوله کاروگیت در سربرگ صفحات (PipeRings3D): حلقه‌های هم‌مرکز در عمق‌های مختلف، کل لوله آرام می‌چرخد.
+  فقط تزئینی (aria-hidden) و فقط دسکتاپ؛ با «کاهش حرکت» ثابت می‌ماند.
+*/
+.pipe-3d { width: 220px; height: 220px; perspective: 900px; }
+.pipe-3d__tube {
+  position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+  animation: pipe-3d-turn 18s linear infinite;
+}
+.pipe-3d__ring {
+  position: absolute; inset: 0; border-radius: 9999px;
+  /* هر حلقه یک «موج» لوله کاروگیت؛ با فاصله در عمق کنار هم یک لوله سه‌بعدی می‌سازند */
+  border: 7px solid color-mix(in oklab, var(--accent) calc(45% + var(--i) * 4%), white);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.4), 0 0 18px color-mix(in oklab, var(--accent) 30%, transparent);
+  transform: translateZ(calc((var(--i) - 6) * 17px));
+  opacity: calc(0.3 + var(--i) * 0.06);
+}
+.pipe-3d__core {
+  position: absolute; inset: 22%; border-radius: 9999px;
+  background: radial-gradient(circle, color-mix(in oklab, var(--accent) 45%, transparent), transparent 70%);
+  transform: translateZ(-90px); filter: blur(6px);
+}
+@keyframes pipe-3d-turn {
+  from { transform: rotateX(20deg) rotateY(-42deg) rotateZ(0deg); }
+  50%  { transform: rotateX(-14deg) rotateY(42deg) rotateZ(180deg); }
+  to   { transform: rotateX(20deg) rotateY(-42deg) rotateZ(360deg); }
+}
+
+/*
+  «خط نور» دور لبه تابلوی قیمت صفحه اصلی: یک باریکه روشن که آرام دور قاب می‌چرخد (conic-gradient با زاویه متحرک).
+  فقط روی لبه (mask)، پس متن و عدد تابلو هیچ‌وقت تار یا جابه‌جا نمی‌شوند. مرورگر بدون @property همان خط ثابت را نشان می‌دهد.
+*/
+@property --beam-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.border-beam { position: relative; isolation: isolate; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 24px 60px -28px color-mix(in oklab, var(--accent) 55%, transparent); }
+.border-beam::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; padding: 1.5px;
+  background: conic-gradient(from var(--beam-angle), transparent 0deg 250deg, color-mix(in oklab, var(--accent) 70%, white) 320deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: beam-spin 7s linear infinite;
+}
+@keyframes beam-spin { to { --beam-angle: 360deg; } }
+
+/*
+  بخش‌هایی که با اسکرول روی هم می‌آیند (StackedSections): هر بخش sticky است (top را کامپوننت حساب می‌کند)،
+  زمینه مات دارد تا بخش زیرین از پشتش دیده نشود، و هنگام پوشیده‌شدن کوچک و تیره می‌شود.
+*/
+.stack-item { position: sticky; }
+.stack-item__inner {
+  position: relative; overflow: hidden; background: var(--background);
+  /* will-change عمداً نیست: مثل transform، عنصر را ظرف position:fixed فرزندانش می‌کند؛ framer فقط هنگام پوشیده‌شدن transform می‌گذارد */
+  transform-origin: 50% 0%;
+}
+.stack-item__shade { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: #020617; opacity: 0; }
+
+/*
+  ناحیه لمس انگشت روی دستگاه لمسی: دست‌کم ۴۴×۴۴ پیکسل (WCAG 2.5.5 و راهنمای Apple/Google).
+  ۱) چیپ‌ها و دکمه‌های کوچک (h-7 تا h-10 / w-7 تا w-10) روی لمسی ۴۴ پیکسل می‌شوند؛ با موس ظاهرشان همان قبلی است.
+     دکمه‌های absolute/fixed جدا اندازه‌گذاری می‌شوند تا جایشان به هم نریزد.
+  ۲) لینک تک‌خطی متنی (.tap): ظاهر عوض نمی‌شود، یک لایه نامرئی ناحیه لمس را تا ۴۴ پیکسل بزرگ می‌کند.
+*/
+@media (pointer: coarse) {
+  .site :is(a, button, [role='button'], [role='tab']):is(.h-7, .h-8, .h-9, .h-10):not(.absolute, .fixed) { min-height: 44px; }
+  .site :is(a, button, [role='button'], [role='tab']):is(.w-7, .w-8, .w-9, .w-10):not(.absolute, .fixed) { min-width: 44px; }
+  .tap { position: relative; }
+  .tap::before {
+    content: ''; position: absolute; inset-inline-start: 50%; top: 50%;
+    width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;
+  }
+  [dir='rtl'] .tap::before { translate: 50% -50%; }
+  /* لینک‌های پشت‌سرهم (مسیر راهنما): فقط ارتفاع؛ پهن‌کردن، ناحیه لینک کناری را می‌پوشاند */
+  .tap-y::before { width: 100%; }
+}
+
+/* شبکه نقشه مهندسی سربرگ‌ها که آرام حرکت می‌کند */
+@keyframes grid-drift { to { background-position: 24px 24px; } }
+.bp-grid-drift { animation: grid-drift 14s linear infinite; }
+
+/* نوار پیشرفت اسکرول بالای صفحه — بدون جاوااسکریپت (scroll-driven animation)؛ مرورگری که پشتیبانی نکند نشانش نمی‌دهد */
+.scroll-progress { display: none; }
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: block; position: fixed; inset-inline: 0; top: 0; z-index: 70; height: 3px;
+    background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent) 55%, white));
+    transform-origin: 0 50%; transform: scaleX(0);
+    animation: scroll-progress linear both; animation-timeline: scroll(root block);
+  }
+  [dir='rtl'] .scroll-progress { transform-origin: 100% 50%; }
+}
+@keyframes scroll-progress { to { transform: scaleX(1); } }
 
 /* درخشش عبوری روی کارت در هاور */
 .shine { position: relative; overflow: hidden; isolation: isolate; }
@@ -1176,6 +1282,13 @@ html[dir='rtl'] :is(input, textarea, select)[dir='ltr']:not(.text-left) {
   .icon-tile, .icon-tile::after { transition: none; }
   [style*="pipe-spin"], [style*="gauge"] { animation: none !important; }
   .scene-3d-inner, .tilt-card { transition: none; transform: none; }
+  .tilt-glare, .scroll-progress { display: none; }
+  .tilt-card:active { scale: none; }
+  .pipe-3d__tube, .bp-grid-drift { animation: none; }
+  .border-beam::before { animation: none; opacity: 0.5; }
+  .stack-item { position: static; }
+  .stack-item__inner { transform: none !important; border-radius: 0 !important; }
+  .stack-item__shade { display: none; }
   .shine::after { display: none; }
 }
 

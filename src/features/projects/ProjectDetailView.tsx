@@ -27,11 +27,11 @@ export function ProjectDetailView({ project }: Props) {
     <div className="min-h-screen bg-[var(--background)]">
       <div className="container-main py-10 max-w-4xl">
         <nav className="flex items-center gap-2 text-sm text-[var(--muted-foreground)] mb-8 flex-wrap">
-          <Link href="/" className="hover:text-[var(--accent-text)] transition-colors">
+          <Link href="/" className="tap tap-y hover:text-[var(--accent-text)] transition-colors">
             {t.home}
           </Link>
           <span>/</span>
-          <Link href="/projects" className="hover:text-[var(--accent-text)] transition-colors">
+          <Link href="/projects" className="tap tap-y hover:text-[var(--accent-text)] transition-colors">
             {t.projects}
           </Link>
           <span>/</span>

@@ -11,6 +11,8 @@ import type { Locale } from '@/shared/i18n/config';
 import { digits } from '@/shared/i18n/format';
 import { defineMessages, fill } from '@/shared/i18n/messages';
 import { useLocale, useMessages } from '@/shared/i18n/LocaleProvider';
+import { TiltCard } from '@/shared/ui/TiltCard';
+import { RevealGroup, RevealItem } from '@/shared/ui/Reveal';
 
 /** آنچه کارت گواهی نمایش می‌دهد — title همان عنوانِ به زبان صفحه است (mergeSiteSettings) */
 type CertificateCard = Pick<Certificate, 'title' | 'code' | 'image'>;
@@ -80,9 +82,11 @@ export function CertificatesGrid({ certificates, columns = 'grid' }: { certifica
   const { open, setOpen, close } = useViewer();
   return (
     <>
-      <div className={columns === 'single' ? 'grid gap-4' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6'}>
+      <RevealGroup className={columns === 'single' ? 'grid gap-4' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6'}>
         {certificates.map((c) => (
-          <button key={c.image} onClick={() => setOpen(c)} className="group text-start rounded-3xl border border-[var(--border)] bg-[var(--card)] p-3 transition-all hover:-translate-y-1 hover:shadow-xl hover:border-[var(--accent)]/40">
+          <RevealItem key={c.image}>
+          <TiltCard className="h-full rounded-3xl">
+          <button onClick={() => setOpen(c)} className="group w-full h-full text-start rounded-3xl border border-[var(--border)] bg-[var(--card)] p-3 transition-[box-shadow,border-color] hover:shadow-xl hover:border-[var(--accent)]/40">
             <span className="relative block aspect-[3/4] rounded-2xl overflow-hidden bg-white">
               <Image src={c.image} alt={c.title} fill sizes="(min-width: 1024px) 280px, 50vw" className="object-contain p-2 transition-transform duration-500 group-hover:scale-105" />
             </span>
@@ -93,8 +97,10 @@ export function CertificatesGrid({ certificates, columns = 'grid' }: { certifica
               </span>
             )}
           </button>
+          </TiltCard>
+          </RevealItem>
         ))}
-      </div>
+      </RevealGroup>
       <CertificateViewer cert={open} onClose={close} />
     </>
   );
@@ -123,7 +129,7 @@ export function CertificateStrip({ certificates, standards = [], tone = 'light',
           {title ?? t.stripTitle}
         </p>
         {certificates.length > 0 && (
-          <Link href="/certificates" className={cn('text-xs font-bold flex items-center gap-0.5', dark ? 'text-slate-300 hover:text-white' : 'text-[var(--accent-text)]')}>
+          <Link href="/certificates" className={cn('tap text-xs font-bold flex items-center gap-0.5', dark ? 'text-slate-300 hover:text-white' : 'text-[var(--accent-text)]')}>
             {t.allCertificates} <ChevronLeft className="w-3.5 h-3.5 ltr:rotate-180" />
           </Link>
         )}

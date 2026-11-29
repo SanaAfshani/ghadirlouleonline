@@ -89,9 +89,9 @@ export function CategoryProductsClient({ category, products, board, priceProduct
         <div className="absolute inset-0 bp-grid bp-grid-fade" />
         <div className="container-main relative z-10 py-7 sm:py-12">
           <nav aria-label={t.breadcrumb} className="flex items-center gap-1.5 text-xs text-slate-400 mb-4 overflow-x-auto no-scrollbar whitespace-nowrap">
-            <Link href="/" className="hover:text-white">{t.home}</Link>
+            <Link href="/" className="tap tap-y hover:text-white">{t.home}</Link>
             <ChevronLeft className="w-3 h-3 shrink-0 ltr:rotate-180" />
-            <Link href="/products" className="hover:text-white">{t.products}</Link>
+            <Link href="/products" className="tap tap-y hover:text-white">{t.products}</Link>
             <ChevronLeft className="w-3 h-3 shrink-0 ltr:rotate-180" />
             <span className="text-[var(--accent-text)]">{category.name}</span>
           </nav>

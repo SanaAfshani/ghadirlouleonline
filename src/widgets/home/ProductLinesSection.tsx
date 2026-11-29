@@ -1,6 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { Link } from '@/shared/i18n/Link';
 import { SectionHeading } from '@/shared/ui/SectionHeading';
+import { RevealGroup, RevealItem } from '@/shared/ui/Reveal';
 import { CategoryThumb } from '@/widgets/header/Header';
 import { groupCategories } from '@/shared/config/product-lines';
 import type { NavCategory } from '@/shared/lib/data';
@@ -36,9 +37,10 @@ export function ProductLinesSection({ categories, content, locale }: { categorie
           action={{ href: '/products', label: content.actionLabel }}
         />
 
-        <div className="grid gap-4 sm:gap-5 lg:grid-cols-[1.5fr_1fr] items-start">
+        <RevealGroup className="grid gap-4 sm:gap-5 lg:grid-cols-[1.5fr_1fr] items-start">
           {groups.map((g) => (
-            <article key={g.title} className="rounded-[var(--radius-sheet)] border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+            <RevealItem key={g.title}>
+            <article className="rounded-[var(--radius-sheet)] border border-[var(--border)] bg-[var(--card)] overflow-hidden transition-shadow duration-300 hover:shadow-[0_30px_60px_-30px_rgba(15,23,42,0.4)]">
               <Link href={`/products/${g.categories[0].slug}`} className="group relative block aspect-[16/7] bg-[var(--ink-2)]">
                 <CategoryThumb
                   category={g.categories[0]}
@@ -57,7 +59,7 @@ export function ProductLinesSection({ categories, content, locale }: { categorie
                       <p className="font-black">
                         {c.name} <span className="text-xs font-medium text-[var(--muted-foreground)] num">({digits(c.productCount, locale)})</span>
                       </p>
-                      <Link href={`/products/${c.slug}`} className="text-xs font-bold text-[var(--accent-text)] flex items-center gap-0.5 shrink-0">
+                      <Link href={`/products/${c.slug}`} className="tap text-xs font-bold text-[var(--accent-text)] flex items-center gap-0.5 shrink-0">
                         {t.priceTable} <ChevronLeft className="w-3.5 h-3.5 ltr:rotate-180" />
                       </Link>
                     </div>
@@ -77,8 +79,9 @@ export function ProductLinesSection({ categories, content, locale }: { categorie
                 ))}
               </div>
             </article>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </div>
     </section>
   );

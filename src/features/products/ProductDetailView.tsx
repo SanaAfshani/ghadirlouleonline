@@ -40,6 +40,7 @@ import { defineMessages, fill } from '@/shared/i18n/messages';
 import { digits, formatDate, formatNumber } from '@/shared/i18n/format';
 import type { ContentOf } from '@/shared/content/types';
 import type { productDetailCopy } from '@/shared/content/pages/products';
+import { Reveal, RevealGroup, RevealItem } from '@/shared/ui/Reveal';
 
 type Section = { id: string; label: string };
 
@@ -314,11 +315,11 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
       {/* مسیر صفحه */}
       <div className="border-b border-[var(--border)] bg-[var(--card)]">
         <nav aria-label={t.breadcrumb} className="container-main h-11 flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] overflow-x-auto no-scrollbar whitespace-nowrap">
-          <Link href="/" className="hover:text-[var(--accent-text)]">{t.home}</Link>
+          <Link href="/" className="tap tap-y hover:text-[var(--accent-text)]">{t.home}</Link>
           <ChevronLeft className="w-3 h-3 shrink-0 ltr:rotate-180" />
-          <Link href="/products" className="hover:text-[var(--accent-text)]">{t.products}</Link>
+          <Link href="/products" className="tap tap-y hover:text-[var(--accent-text)]">{t.products}</Link>
           <ChevronLeft className="w-3 h-3 shrink-0 ltr:rotate-180" />
-          <Link href={`/products/${product.category.slug}`} className="hover:text-[var(--accent-text)]">{product.category.name}</Link>
+          <Link href={`/products/${product.category.slug}`} className="tap tap-y hover:text-[var(--accent-text)]">{product.category.name}</Link>
           <ChevronLeft className="w-3 h-3 shrink-0 ltr:rotate-180" />
           <span className="text-[var(--foreground)] font-semibold">{digits(product.name, locale)}</span>
         </nav>
@@ -448,11 +449,11 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <MarketStatus market={board.market} />
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
-                    <button onClick={() => scrollTo('price-table')} className="text-sm font-bold text-[var(--accent-text)] hover:underline">
+                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 [@media(pointer:coarse)]:gap-y-6">
+                    <button onClick={() => scrollTo('price-table')} className="tap text-sm font-bold text-[var(--accent-text)] hover:underline">
                       {t.viewFullTable}
                     </button>
-                    <Link href={`/project-inquiry?product=${product.slug}`} className="text-sm font-bold text-[var(--accent-text)] hover:underline">
+                    <Link href={`/project-inquiry?product=${product.slug}`} className="tap text-sm font-bold text-[var(--accent-text)] hover:underline">
                       {t.projectInquiry}
                     </Link>
                   </div>
@@ -559,13 +560,16 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
           )}
 
           {product.description && (
+            <Reveal>
             <section id="overview" aria-labelledby="overview-title" className="scroll-mt-40">
               <h2 id="overview-title" className="text-xl sm:text-2xl font-black mb-4 flex items-center gap-3"><IconTile icon={FileText} tone="sky" size="sm" />{fill(t.overviewTitle, { name: digits(product.name, locale) })}</h2>
               <div className="article-content" dangerouslySetInnerHTML={{ __html: product.description }} />
             </section>
+            </Reveal>
           )}
 
           {specs.length > 0 && (
+            <Reveal>
             <section id="specs" aria-labelledby="specs-title" className="scroll-mt-40">
               <h2 id="specs-title" className="text-xl sm:text-2xl font-black mb-4 flex items-center gap-3"><IconTile icon={ListChecks} tone="emerald" size="sm" />{t.specsTitle}</h2>
               <dl className="rounded-2xl border border-[var(--border)] overflow-hidden">
@@ -580,11 +584,13 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
                 })}
               </dl>
             </section>
+            </Reveal>
           )}
 
           <DimensionTable rows={dimensions} productName={product.name} locale={locale} />
 
           {catalogs.length > 0 && (
+            <Reveal>
             <section id="catalog" aria-labelledby="catalog-title" className="scroll-mt-40">
               <h2 id="catalog-title" className="text-xl sm:text-2xl font-black mb-2 flex items-center gap-3"><IconTile icon={BookOpen} tone="sky" size="sm" />{t.catalogTitle}</h2>
               <p className="mb-4 text-sm leading-7 text-[var(--muted-foreground)]">
@@ -592,12 +598,15 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
               </p>
               <ProductCatalogs catalogs={catalogs} product={{ slug: product.slug, categorySlug: product.category.slug }} />
             </section>
+            </Reveal>
           )}
 
           {product.faqs.length > 0 && (
+            <Reveal>
             <section id="faq" className="scroll-mt-40 [&>section]:mt-0 [&>section]:pt-0 [&>section]:border-0">
               <FaqAccordion faqs={product.faqs} />
             </section>
+            </Reveal>
           )}
         </div>
 
@@ -654,11 +663,11 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
         <section className="section-padding" aria-labelledby="related-title">
           <div className="container-main">
             <h2 id="related-title" className="text-xl sm:text-2xl font-black mb-5">{t.related}</h2>
-            <div className="snap-row -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:overflow-visible">
+            <RevealGroup className="snap-row -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:overflow-visible">
               {related.map((p) => (
-                <div key={p.id} className="w-[72%] sm:w-auto"><ProductCard product={p} /></div>
+                <RevealItem key={p.id} className="w-[72%] sm:w-auto"><ProductCard product={p} /></RevealItem>
               ))}
-            </div>
+            </RevealGroup>
           </div>
         </section>
       )}

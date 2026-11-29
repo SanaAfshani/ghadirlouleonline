@@ -55,9 +55,9 @@ export function BlogPostView({ post, relatedCategories = [] }: { post: BlogPost;
     <div className="min-h-screen bg-[var(--background)]">
       <div className="container-main py-10 max-w-5xl">
         <nav className="flex items-center gap-2 text-sm text-[var(--muted-foreground)] mb-8 flex-wrap">
-          <Link href="/" className="hover:text-[var(--accent-text)] transition-colors">{t.home}</Link>
+          <Link href="/" className="tap tap-y hover:text-[var(--accent-text)] transition-colors">{t.home}</Link>
           <span>/</span>
-          <Link href="/blog" className="hover:text-[var(--accent-text)] transition-colors">{t.blog}</Link>
+          <Link href="/blog" className="tap tap-y hover:text-[var(--accent-text)] transition-colors">{t.blog}</Link>
           <span>/</span>
           <span className="text-[var(--foreground)] truncate min-w-0 max-w-full">{digits(post.title, locale)}</span>
         </nav>

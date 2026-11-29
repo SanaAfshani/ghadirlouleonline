@@ -1,3 +1,5 @@
+import { PipeRings3D } from './PipeRings3D';
+
 interface PageHeroProps {
   label?: string;
   title: string;
@@ -13,7 +15,10 @@ interface PageHeroProps {
 export function PageHero({ label, title, description, aside }: PageHeroProps) {
   return (
     <div className="relative overflow-hidden bg-[var(--ink)] text-white">
-      <div className="absolute inset-0 bp-grid bp-grid-fade" />
+      {/* شبکه نقشه مهندسی که آرام حرکت می‌کند + دو نور محو در پس‌زمینه — همه تزئینی، عنوان (LCP) ثابت می‌ماند */}
+      <div className="absolute inset-0 bp-grid bp-grid-fade bp-grid-drift" />
+      <div aria-hidden className="absolute -top-24 end-[10%] w-80 h-80 rounded-full bg-[var(--accent)]/25 blur-3xl float-y" />
+      <div aria-hidden className="absolute -bottom-32 start-[20%] w-72 h-72 rounded-full bg-sky-400/10 blur-3xl float-y [animation-delay:-3s]" />
 
       <div className="container-main page-hero relative z-10">
         <div className="flex items-start justify-between gap-8">
@@ -27,7 +32,11 @@ export function PageHero({ label, title, description, aside }: PageHeroProps) {
               <p className="mt-3 text-slate-300 text-sm sm:text-base md:text-lg leading-8">{description}</p>
             )}
           </div>
-          {aside && <div className="hidden md:block shrink-0">{aside}</div>}
+          {aside ? (
+            <div className="hidden md:block shrink-0">{aside}</div>
+          ) : (
+            <PipeRings3D className="hidden lg:block shrink-0 -my-6 me-6" />
+          )}
         </div>
       </div>
 
