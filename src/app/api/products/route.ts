@@ -12,6 +12,7 @@ import { sanitizeTranslations } from '@/shared/lib/translations';
 import { stripDangerousHtml } from '@/shared/content/sanitize';
 import { revalidateLocalized } from '@/shared/i18n/server';
 import { scheduleAutoTranslate } from '@/shared/lib/auto-translate';
+import { affectsMirror, scheduleMirrorUpdate } from '@/shared/lib/catalog-mirror-run';
 
 /** فیلد متنی اختیاری: رشته خالی را به null تبدیل می‌کند تا fallback سئو درست کار کند */
 function optionalText(value: unknown): string | null {
@@ -119,6 +120,8 @@ export async function POST(request: NextRequest) {
     revalidateLocalized('/');
 
     scheduleAutoTranslate('product', product.id);
+    // نسخه پشتیبان کاتالوگ‌ها خودکار، در پس‌زمینه
+    if (affectsMirror(product.catalogs)) scheduleMirrorUpdate();
     return NextResponse.json({ success: true, data: serializeProduct(product) }, { status: 201 });
   } catch (error) {
     console.error('Products POST error:', error);

@@ -8,7 +8,7 @@ type Result = { count: number; skipped: { id: string; reason: string }[]; url: s
 
 /**
  * «به‌روزرسانی نسخه پشتیبان کاتالوگ‌ها» — کاتالوگ‌های منتشرشده را روی فضای ابری می‌گذارد تا وقتی سایت
- * در دسترس نیست هم (و QR چاپ‌شده) باز شوند. بعد از افزودن یا تغییر کاتالوگ محصول زده می‌شود.
+ * در دسترس نیست هم (و QR چاپ‌شده) باز شوند. ذخیره محصولِ دارای کاتالوگ خودکار همین کار را می‌کند؛ دکمه برای دستی است.
  */
 export function MirrorUpdateButton() {
   const [busy, setBusy] = useState(false);
@@ -39,7 +39,7 @@ export function MirrorUpdateButton() {
         type="button"
         onClick={update}
         disabled={busy}
-        title="کاتالوگ‌های منتشرشده را روی فضای ابری می‌گذارد تا وقتی سایت در دسترس نیست هم باز شوند"
+        title="ذخیره هر محصولِ دارای کاتالوگ این کار را خودکار انجام می‌دهد؛ این دکمه برای به‌روزرسانی دستی است"
         className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm font-semibold text-[var(--foreground)] hover:border-[var(--accent)] transition-colors disabled:opacity-60"
       >
         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CloudUpload className="w-4 h-4" />}

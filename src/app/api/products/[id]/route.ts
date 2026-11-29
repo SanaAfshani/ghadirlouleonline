@@ -12,6 +12,7 @@ import { sanitizeTranslations } from '@/shared/lib/translations';
 import { stripDangerousHtml } from '@/shared/content/sanitize';
 import { revalidateLocalized } from '@/shared/i18n/server';
 import { scheduleAutoTranslate } from '@/shared/lib/auto-translate';
+import { affectsMirror, scheduleMirrorUpdate } from '@/shared/lib/catalog-mirror-run';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -85,7 +86,7 @@ export async function PUT(request: NextRequest, { params }: Props) {
 
     const before = await prisma.product.findUnique({
       where: { id },
-      select: { slug: true, published: true, category: { select: { slug: true } } },
+      select: { slug: true, published: true, catalogs: true, category: { select: { slug: true } } },
     });
 
     const product = await prisma.product.update({
@@ -117,6 +118,8 @@ export async function PUT(request: NextRequest, { params }: Props) {
     revalidateLocalized('/');
 
     scheduleAutoTranslate('product', product.id);
+    // نسخه پشتیبان کاتالوگ‌ها خودکار، در پس‌زمینه — وقتی محصول قبل یا بعد از تغییر کاتالوگ داشته
+    if (affectsMirror(before?.catalogs, product.catalogs)) scheduleMirrorUpdate();
     return NextResponse.json({ success: true, data: serializeProduct(product) });
   } catch (error) {
     console.error('Product PUT error:', error);
@@ -131,8 +134,9 @@ export async function DELETE(request: NextRequest, { params }: Props) {
     const { id } = await params;
     const product = await prisma.product.delete({
       where: { id },
-      select: { slug: true, published: true, category: { select: { slug: true } } },
+      select: { slug: true, published: true, catalogs: true, category: { select: { slug: true } } },
     });
+    if (affectsMirror(product.catalogs)) scheduleMirrorUpdate();
     // آدرس حالا ۴۰۴ می‌دهد — خبر دادن باعث می‌شود Bing (و ChatGPT و Copilot) زودتر از نتایج برش دارند
     if (product.published) {
       pingIndexNow([`/products/${product.category.slug}`, `/products/${product.category.slug}/${product.slug}`]);
