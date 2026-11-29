@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { BookOpen, ChevronLeft } from 'lucide-react';
+import { BookOpen, ChevronLeft, ShieldCheck } from 'lucide-react';
 import { PageHero } from '@/shared/ui/PageHero';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { Link } from '@/shared/i18n/Link';
@@ -7,6 +7,7 @@ import { localizePath, type Locale } from '@/shared/i18n/config';
 import { defineMessages } from '@/shared/i18n/messages';
 import { absoluteUrl, breadcrumbSchema } from '@/shared/lib/seo';
 import type { CatalogPageData } from '@/shared/lib/catalog-pages';
+import { mirrorCatalogUrl } from '@/shared/lib/catalog-mirror';
 import { CatalogFlipbook } from './CatalogFlipbook';
 
 const messages = defineMessages({
@@ -16,6 +17,7 @@ const messages = defineMessages({
     products: 'محصولات این کاتالوگ',
     allCatalogs: 'همه کاتالوگ‌ها',
     persianFile: '',
+    backup: 'نسخه پشتیبان همیشه در دسترس (حتی وقتی سایت باز نمی‌شود)',
   },
   en: {
     catalogs: 'Catalogues',
@@ -23,6 +25,7 @@ const messages = defineMessages({
     products: 'Products in this catalogue',
     allCatalogs: 'All catalogues',
     persianFile: 'The catalogue file itself is in Persian; product pages are available in English.',
+    backup: 'Always-available backup copy (opens even when the site is down)',
   },
 });
 
@@ -33,6 +36,8 @@ const messages = defineMessages({
 export function CatalogPageView({ data, locale, crumbs }: { data: CatalogPageData; locale: Locale; crumbs?: { name: string; path: string }[] }) {
   const t = messages[locale];
   const pdfUrl = data.source.kind === 'pdf' ? data.source.url : null;
+  // لینک و QR به نسخه پشتیبان روی فضای ابری می‌روند — QR چاپ‌شده روی پیش‌فاکتور حتی وقتی سایت پایین است باز شود
+  const mirror = mirrorCatalogUrl(data.path);
 
   return (
     <>
@@ -43,8 +48,14 @@ export function CatalogPageView({ data, locale, crumbs }: { data: CatalogPageDat
 
       <section className="section-padding-sm">
         <div className="container-main">
-          <CatalogFlipbook source={data.source} title={data.title} downloadUrl={pdfUrl} shareUrl={absoluteUrl(localizePath(data.path, locale))} />
+          <CatalogFlipbook source={data.source} title={data.title} downloadUrl={pdfUrl} shareUrl={mirror ?? absoluteUrl(localizePath(data.path, locale))} />
           {t.persianFile && <p className="mt-3 text-xs text-[var(--muted-foreground)]">{t.persianFile}</p>}
+          {mirror && (
+            <a href={mirror} target="_blank" rel="noopener" className="tap mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-text)] hover:underline">
+              <ShieldCheck className="w-4 h-4" />
+              {t.backup}
+            </a>
+          )}
 
           {data.products.length > 0 && (
             <>

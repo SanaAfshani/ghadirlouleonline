@@ -52,3 +52,6 @@ next-env.d.ts
 public/_hero-preview/
 public/_hero2/
 seo-reports/
+
+# catalog mirror build output (scripts/export-catalog-mirror.ts)
+/.catalog-mirror/

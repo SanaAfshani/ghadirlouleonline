@@ -43,6 +43,20 @@ self.addEventListener('activate', (event) => {
 
 const pageKey = (url) => url.pathname.replace(/\/$/, '') || '/';
 
+/**
+ * پاسخ شبکه، مگر سرور از دسترس خارج باشد: خطای ۵xx (مثلاً ۵۰۲/۵۰۳ که Runflare وقتی سایت پایین است برمی‌گرداند)
+ * هم مثل قطع شبکه حساب می‌شود و نسخه ذخیره‌شده جایش می‌آید؛ اگر نسخه‌ای نیست همان پاسخ سرور می‌ماند.
+ */
+async function networkFirst(request, key) {
+  try {
+    const response = await fetch(request);
+    if (response.status < 500) return response;
+    return (await caches.match(key, { cacheName: CACHE, ignoreVary: true })) || response;
+  } catch {
+    return (await caches.match(key, { cacheName: CACHE, ignoreVary: true })) || Response.error();
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (!ENABLED || request.method !== 'GET') return;
@@ -52,12 +66,7 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     if (!sameOrigin || !CATALOG_PAGE.test(url.pathname)) return;
     // آنلاین همیشه نسخه تازه؛ نسخه ذخیره‌شده عوض نمی‌شود تا با JS ذخیره‌شده‌اش جور بماند
-    event.respondWith(
-      fetch(request).catch(async () => {
-        const cached = await caches.match(pageKey(url), { cacheName: CACHE });
-        return cached || Response.error();
-      }),
-    );
+    event.respondWith(networkFirst(request, pageKey(url)));
     return;
   }
 
@@ -67,10 +76,5 @@ self.addEventListener('fetch', (event) => {
   // درخواست Range (ویدیو) هم رهگیری نمی‌شود
   if (!asset || request.headers.has('range')) return;
 
-  event.respondWith(
-    fetch(request).catch(async () => {
-      const cached = await caches.match(request, { cacheName: CACHE, ignoreVary: true });
-      return cached || Response.error();
-    }),
-  );
+  event.respondWith(networkFirst(request, request));
 });
