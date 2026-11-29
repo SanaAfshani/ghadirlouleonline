@@ -10,6 +10,7 @@ import { pingIndexNow } from '@/shared/lib/indexnow';
 import { sanitizeTranslations } from '@/shared/lib/translations';
 import { stripDangerousHtml } from '@/shared/content/sanitize';
 import { scheduleAutoTranslate } from '@/shared/lib/auto-translate';
+import { scheduleMirrorUpdate } from '@/shared/lib/catalog-mirror-run';
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
@@ -111,6 +112,11 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     revalidateLocalized(`/blog/${existing.slug}`);
     revalidateLocalized(`/blog/${post.slug}`);
     revalidateLocalized('/blog');
+    // PDF مقاله کاتالوگ ورق‌زدنی هم هست (/catalogs/<slug>) و در نسخه پشتیبان کاتالوگ‌ها می‌آید
+    if (post.pdfUrl || existing.pdfUrl) {
+      revalidateLocalized('/catalogs', 'layout');
+      scheduleMirrorUpdate();
+    }
 
     // منتشر یا از انتشار خارج شد یا ویرایش شد — آدرس قدیم و جدید هر دو خبر داده می‌شوند
     if (post.published || existing.published) {
@@ -148,6 +154,10 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
     revalidateLocalized(`/blog/${existing.slug}`);
     revalidateLocalized('/blog');
+    if (existing.pdfUrl) {
+      revalidateLocalized('/catalogs', 'layout');
+      scheduleMirrorUpdate();
+    }
 
     // آدرس حالا ۴۰۴ می‌دهد — خبر دادن باعث می‌شود Bing (و ChatGPT و Copilot) زودتر از نتایج برش دارند
     if (existing.published) pingIndexNow(['/blog', `/blog/${existing.slug}`]);

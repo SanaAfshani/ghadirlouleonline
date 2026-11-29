@@ -2,10 +2,9 @@
 
 import { Children, useEffect, useRef, type ReactNode } from 'react';
 
-/** بخش زیرین وقتی کامل پوشیده شد چقدر کوچک و تیره شود */
+/** بخش زیرین وقتی کامل پوشیده شد چقدر کوچک و تیره شود (گردی گوشه‌ها در globals.css) */
 const MIN_SCALE = 0.92;
 const MAX_SHADE = 0.5;
-const MAX_RADIUS = 28;
 
 /**
  * بخش‌های صفحه که با اسکرول مثل کارت روی هم می‌آیند (کلاس‌های stack-item در globals.css).
@@ -68,19 +67,28 @@ function start(stack: HTMLElement): () => void {
     paint();
   };
 
+  /**
+   * اول همه موقعیت‌ها خوانده، بعد همه استایل‌ها نوشته می‌شوند — خواندن بعد از هر نوشتن، مرورگر را هر فریم
+   * چند بار مجبور به محاسبه دوباره استایل می‌کرد.
+   * فقط transform و opacity عوض می‌شوند و data-covered لایه جدای GPU را روشن می‌کند (globals.css)، پس اسکرول
+   * بخش بزرگ هرو با اسلایدر و انیمیشن‌هایش را دوباره نقاشی نمی‌کند؛ گردی گوشه یک بار با transition می‌آید.
+   */
   const paint = () => {
     frame = 0;
     const vh = window.innerHeight;
+    const progress = items.map((_, i) => {
+      const next = items[i + 1];
+      return next ? Math.min(1, Math.max(0, (vh - next.getBoundingClientRect().top) / (vh - headerOffset))) : 0;
+    });
     items.forEach((item, i) => {
       const inner = item.firstElementChild as HTMLElement | null;
       const shade = inner?.lastElementChild as HTMLElement | null;
-      const next = items[i + 1];
       if (!inner || !shade) return;
-      const p = next ? Math.min(1, Math.max(0, (vh - next.getBoundingClientRect().top) / (vh - headerOffset))) : 0;
+      const p = progress[i];
       // صفر یعنی هیچ transformی نماند — عنصر با transform ظرف position:fixed فرزندانش می‌شد
       inner.style.transform = p > 0 ? `scale(${1 - (1 - MIN_SCALE) * p})` : '';
-      inner.style.borderRadius = p > 0 ? `${Math.min(1, p * 2.5) * MAX_RADIUS}px` : '';
       shade.style.opacity = String(p * MAX_SHADE);
+      item.toggleAttribute('data-covered', p > 0);
     });
   };
 
@@ -122,8 +130,8 @@ function start(stack: HTMLElement): () => void {
     for (const item of items) {
       item.style.top = '';
       const inner = item.firstElementChild as HTMLElement | null;
+      item.removeAttribute('data-covered');
       inner?.style.removeProperty('transform');
-      inner?.style.removeProperty('border-radius');
       (inner?.lastElementChild as HTMLElement | null)?.style.removeProperty('opacity');
     }
   };

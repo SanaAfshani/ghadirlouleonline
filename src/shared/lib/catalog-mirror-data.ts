@@ -16,7 +16,8 @@ export type MirrorCatalog = {
 
 /**
  * فهرست کاتالوگ‌های منتشرشده برای scripts/export-catalog-mirror.ts — از طریق /api/catalogs/mirror، تا اسکریپت
- * بدون دسترسی مستقیم به دیتابیس (از هر شبکه‌ای) اجرا شود. کاتالوگ ساخته‌شده یکی برای همه محصولاتش، آپلودی جدا.
+ * بدون دسترسی مستقیم به دیتابیس (از هر شبکه‌ای) اجرا شود. کاتالوگ ساخته‌شده یکی برای همه محصولاتش، آپلودی جدا،
+ * و PDF مقاله‌های وبلاگ.
  */
 export async function listMirrorCatalogs(): Promise<MirrorCatalog[]> {
   const rows = await prisma.product.findMany({
@@ -39,6 +40,15 @@ export async function listMirrorCatalogs(): Promise<MirrorCatalog[]> {
       if (!sources.length) return;
       map.set(id, { id, title: slug ? CATALOGS[slug].title : file.title, kind: isImageCatalog(file) ? 'images' : 'pdf', sources, products: [product] });
     });
+  }
+  // PDF مقاله‌های وبلاگ — شناسه همان اسلاگ مقاله، هم‌خوان با آدرس /catalogs/<slug> (mirrorCatalogUrl)
+  const posts = await prisma.blogPost.findMany({
+    where: { published: true, pdfUrl: { not: null }, NOT: { pdfUrl: '' } },
+    select: { slug: true, title: true, pdfUrl: true },
+  });
+  for (const post of posts) {
+    if (!post.pdfUrl || CATALOGS[post.slug] || map.has(post.slug)) continue;
+    map.set(post.slug, { id: post.slug, title: post.title, kind: 'pdf', sources: [post.pdfUrl], products: [] });
   }
   return [...map.values()];
 }

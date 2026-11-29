@@ -10,8 +10,9 @@ import { defaultLocale, type Locale } from '@/shared/i18n/config';
 import type { CatalogFile } from '@/shared/types';
 
 /**
- * داده صفحه‌های ورق‌زدنی کاتالوگ (`/catalogs`). منبع همه کاتالوگ‌ها ستون `catalogs` محصول است:
- * کاتالوگ ساخته‌شده از دیتابیس هم با آدرس `/api/catalogs/<slug>/pdf` روی محصولاتش ثبت شده.
+ * داده صفحه‌های ورق‌زدنی کاتالوگ (`/catalogs`). دو منبع:
+ * - ستون `catalogs` محصول (کاتالوگ ساخته‌شده از دیتابیس هم با آدرس `/api/catalogs/<slug>/pdf` روی محصولاتش ثبت شده)
+ * - فایل PDF مقاله‌های منتشرشده وبلاگ (`pdfUrl`) — کاتالوگ‌هایی که قبلاً در وبلاگ آپلود شده‌اند، بدون آپلود دوباره
  */
 
 /** محصولی که در صفحه کاتالوگ فهرست می‌شود (متن قابل‌خواندن برای گوگل زیر کتاب) */
@@ -85,6 +86,43 @@ export const getGeneratedCatalogPage = cache(async (slug: string, locale: Locale
   };
 });
 
+const blogSelect = { slug: true, title: true, excerpt: true, coverImage: true, pdfUrl: true, translations: true } as const;
+
+type BlogRow = { slug: string; title: string; excerpt: string | null; coverImage: string | null; pdfUrl: string | null; translations: string };
+
+/** مقاله وبلاگ با PDF — صفحه کاتالوگش `/catalogs/<اسلاگ مقاله>`؛ اسلاگ کاتالوگ ساخته‌شده هم‌نام بر آن مقدم است */
+const blogCatalogPath = (slug: string) => `/catalogs/${encodeURIComponent(slug)}`;
+
+const blogCatalogs = (where: { slug?: string } = {}) =>
+  prisma.blogPost.findMany({
+    where: { ...where, published: true, pdfUrl: { not: null }, NOT: { pdfUrl: '' } },
+    select: blogSelect,
+    orderBy: { createdAt: 'desc' },
+  });
+
+const toBlogCatalog = (row: BlogRow, locale: Locale) => localizeRecord(row, locale, 'title');
+
+export const getBlogCatalogPage = cache(async (slug: string, locale: Locale): Promise<CatalogPageData | null> => {
+  if (CATALOGS[slug]) return null;
+  const [row] = await blogCatalogs({ slug });
+  if (!row?.pdfUrl) return null;
+  const post = toBlogCatalog(row, locale);
+  return {
+    title: post.title,
+    description: post.excerpt ?? '',
+    path: blogCatalogPath(row.slug),
+    source: { kind: 'pdf', url: row.pdfUrl },
+    products: [],
+    cover: row.coverImage,
+    translated: isTranslated(row.translations, locale, 'title'),
+  };
+});
+
+/** اسلاگ مقاله‌های PDFدار برای generateStaticParams صفحه `/catalogs/[slug]` */
+export async function getBlogCatalogSlugs(): Promise<string[]> {
+  return (await blogCatalogs()).map((row) => row.slug).filter((slug) => !CATALOGS[slug]);
+}
+
 /** کاتالوگ آپلودی یک محصول — شماره از ۱، به ترتیب فرم ادمین */
 export const getProductCatalogPage = cache(
   async (categorySlug: string, productSlug: string, number: number, locale: Locale): Promise<CatalogPageData | null> => {
@@ -143,6 +181,8 @@ export const getCatalogList = cache(async (locale: Locale): Promise<CatalogListI
     await prisma.product.findMany({ where: { published: true, NOT: { catalogs: '[]' } }, select: productSelect })
   ).sort(byCatalogOrder);
 
+  const posts = await blogCatalogs();
+
   const generated = new Map<string, CatalogListItem>();
   const uploaded: CatalogListItem[] = [];
 
@@ -181,5 +221,17 @@ export const getCatalogList = cache(async (locale: Locale): Promise<CatalogListI
     });
   }
 
-  return [...generated.values(), ...uploaded];
+  const fromBlog: CatalogListItem[] = posts
+    .filter((row) => !CATALOGS[row.slug])
+    .map((row) => ({
+      title: toBlogCatalog(row, locale).title,
+      path: blogCatalogPath(row.slug),
+      cover: row.coverImage,
+      translated: isTranslated(row.translations, locale, 'title'),
+      kind: 'pdf',
+      pageCount: null,
+      productNames: [],
+    }));
+
+  return [...generated.values(), ...uploaded, ...fromBlog];
 });

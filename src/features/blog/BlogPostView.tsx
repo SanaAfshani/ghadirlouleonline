@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { m as motion } from 'framer-motion';
-import { Clock, Calendar, ArrowRight, ArrowLeft, BookOpen, Tag } from 'lucide-react';
+import { Clock, Calendar, ArrowRight, ArrowLeft, BookOpen, BookOpenText, Tag } from 'lucide-react';
 import type { BlogPost } from '@/shared/types';
 import { PdfViewer } from '@/shared/ui/PdfViewer';
 import { FaqAccordion } from '@/shared/ui/FaqAccordion';
@@ -23,6 +23,7 @@ const messages = defineMessages({
     author: 'نویسنده: {name}',
     pdf: 'کاتالوگ PDF',
     pdfTitle: 'کاتالوگ — {title}',
+    flipbook: 'ورق زدن کاتالوگ به‌صورت سه‌بعدی',
     related: 'قیمت و خرید محصولات مرتبط',
     comingSoon: '{name} (به زودی)',
     price: 'قیمت {name}',
@@ -37,6 +38,7 @@ const messages = defineMessages({
     author: 'By {name}',
     pdf: 'PDF catalogue',
     pdfTitle: 'Catalogue — {title}',
+    flipbook: 'Flip through the catalogue in 3D',
     related: 'Prices for related products',
     comingSoon: '{name} (coming soon)',
     price: '{name} price',
@@ -111,6 +113,14 @@ export function BlogPostView({ post, relatedCategories = [] }: { post: BlogPost;
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.15 }}
               >
+                {/* همین PDF صفحه کاتالوگ ورق‌زدنی هم دارد (src/shared/lib/catalog-pages.ts) */}
+                <Link
+                  href={`/catalogs/${encodeURIComponent(post.slug)}`}
+                  className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-2xl bg-[var(--accent)] px-5 text-sm font-bold text-[var(--accent-foreground)] hover:bg-[var(--accent)]/90 transition-colors"
+                >
+                  <BookOpenText className="w-4.5 h-4.5" />
+                  {t.flipbook}
+                </Link>
                 <PdfViewer url={post.pdfUrl} title={fill(t.pdfTitle, { title: post.title })} />
               </motion.div>
             )}

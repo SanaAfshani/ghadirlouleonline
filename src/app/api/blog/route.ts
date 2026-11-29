@@ -9,6 +9,7 @@ import { pingIndexNow } from '@/shared/lib/indexnow';
 import { sanitizeTranslations } from '@/shared/lib/translations';
 import { stripDangerousHtml } from '@/shared/content/sanitize';
 import { scheduleAutoTranslate } from '@/shared/lib/auto-translate';
+import { scheduleMirrorUpdate } from '@/shared/lib/catalog-mirror-run';
 
 /** فیلد متنی اختیاری: رشته خالی را به null تبدیل می‌کند تا fallback سئو درست کار کند */
 function optionalText(value: unknown): string | null {
@@ -118,6 +119,11 @@ export async function POST(request: NextRequest) {
     // اگر این آدرس پیش از انتشار باز شده باشد، ۴۰۴ آن تا revalidate صفحه (۳۰ دقیقه) در cache می‌ماند
     revalidateLocalized(`/blog/${post.slug}`);
     revalidateLocalized('/blog');
+    // PDF مقاله کاتالوگ ورق‌زدنی هم هست (/catalogs/<slug>) و در نسخه پشتیبان کاتالوگ‌ها می‌آید
+    if (post.pdfUrl && post.published) {
+      revalidateLocalized('/catalogs', 'layout');
+      scheduleMirrorUpdate();
+    }
 
     // مقاله تازه همان روز به Bing (و از آن به ChatGPT و Copilot) می‌رسد، نه هفته‌ها بعد
     if (post.published) pingIndexNow([`/blog/${post.slug}`, '/blog']);

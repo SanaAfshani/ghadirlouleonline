@@ -4,7 +4,7 @@ export const revalidate = 300;
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CATALOGS } from '@/shared/config/catalogs';
-import { getGeneratedCatalogPage } from '@/shared/lib/catalog-pages';
+import { getBlogCatalogPage, getBlogCatalogSlugs, getGeneratedCatalogPage } from '@/shared/lib/catalog-pages';
 import { absoluteUrl, toMetaDescription } from '@/shared/lib/seo';
 import { safeDecode } from '@/shared/lib/utils';
 import { localizePath } from '@/shared/i18n/config';
@@ -13,13 +13,19 @@ import { CatalogPageView } from '@/features/catalogs/CatalogPageView';
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
-export function generateStaticParams() {
-  return Object.keys(CATALOGS).map((slug) => ({ slug }));
+export async function generateStaticParams() {
+  return [...Object.keys(CATALOGS), ...(await getBlogCatalogSlugs())].map((slug) => ({ slug }));
+}
+
+/** کاتالوگ ساخته‌شده از دیتابیس، وگرنه PDF مقاله وبلاگ با همین اسلاگ */
+async function getCatalogPage(params: Props['params']) {
+  const locale = await resolveLocale(params);
+  const slug = safeDecode((await params).slug);
+  return { locale, data: (await getGeneratedCatalogPage(slug, locale)) ?? (await getBlogCatalogPage(slug, locale)) };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const locale = await resolveLocale(params);
-  const data = await getGeneratedCatalogPage(safeDecode((await params).slug), locale);
+  const { locale, data } = await getCatalogPage(params);
   if (!data) return { robots: { index: false, follow: true } };
   const description = toMetaDescription(data.description);
   return {
@@ -35,9 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function GeneratedCatalogPage({ params }: Props) {
-  const locale = await resolveLocale(params);
-  const data = await getGeneratedCatalogPage(safeDecode((await params).slug), locale);
+export default async function CatalogSlugPage({ params }: Props) {
+  const { locale, data } = await getCatalogPage(params);
   if (!data) notFound();
   return <CatalogPageView data={data} locale={locale} />;
 }
