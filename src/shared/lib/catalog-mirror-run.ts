@@ -31,9 +31,9 @@ async function fetchFile(url: string): Promise<Buffer> {
 async function runOnce(): Promise<MirrorRunResult> {
   // اگر فهرست خوانده نشود خطا می‌دهد و چیزی آپلود نمی‌شود — نسخه سالم قبلی با فهرست خالی بازنویسی نمی‌شود
   const catalogs = await listMirrorCatalogs();
-  const { files, count, skipped } = await buildMirrorFiles(catalogs, fetchFile, await readMirrorAssets());
+  const { files, count, skipped, version } = await buildMirrorFiles(catalogs, fetchFile, await readMirrorAssets());
   await uploadMirrorFiles(files);
-  return { count, skipped, url: mirrorIndexUrl() };
+  return { count, skipped, url: mirrorIndexUrl(version) };
 }
 
 /**

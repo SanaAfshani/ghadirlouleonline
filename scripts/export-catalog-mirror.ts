@@ -37,7 +37,7 @@ async function main() {
   console.log(`سایت مبدأ فایل‌ها: ${site}`);
   const catalogs = await collect();
   await buildViewer();
-  const { files, count, skipped } = await buildMirrorFiles(catalogs, download, await readMirrorAssets());
+  const { files, count, skipped, version } = await buildMirrorFiles(catalogs, download, await readMirrorAssets());
   for (const s of skipped) console.warn(`✗ ${s.id} رد شد: ${s.reason}`);
 
   await rm(OUT, { recursive: true, force: true });
@@ -51,7 +51,7 @@ async function main() {
   if (upload) {
     console.log('آپلود به فضای ابری…');
     await uploadMirrorFiles(files, (key) => console.log('  ↑', key));
-    console.log(`\nتمام شد: ${mirrorIndexUrl() ?? ''}`);
+    console.log(`\nتمام شد: ${mirrorIndexUrl(version) ?? ''}`);
   }
 }
 

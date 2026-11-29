@@ -20,7 +20,10 @@ async function loadPages(source: Source, onPage: (i: number, url: string) => voi
     source.pages.forEach((url, i) => onPage(i, url));
     return { count: source.pages.length, aspect: probe.naturalWidth / probe.naturalHeight || 0.707 };
   }
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.min.mjs', import.meta.url).href;
+  // همان ?v= نمایشگر روی worker هم، تا بعد از به‌روزرسانی نسخه کهنه از cache نیاید
+  const worker = new URL('./pdf.worker.min.mjs', import.meta.url);
+  worker.search = new URL(import.meta.url).search;
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.href;
   const doc = await pdfjs.getDocument({ url: source.file }).promise;
   const first = (await doc.getPage(1)).getViewport({ scale: 1 });
   // رندر پس‌زمینه، صفحه به صفحه

@@ -13,7 +13,7 @@ import type { MirrorCatalog } from '@/shared/lib/catalog-mirror-data';
  */
 
 export type MirrorFile = { key: string; body: Buffer | string; type: string };
-export type MirrorBuildResult = { files: MirrorFile[]; count: number; skipped: { id: string; reason: string }[] };
+export type MirrorBuildResult = { files: MirrorFile[]; count: number; skipped: { id: string; reason: string }[]; version: string };
 
 export const MIRROR_ASSETS_DIR = path.join(process.cwd(), 'public', 'catalog-mirror');
 
@@ -27,14 +27,21 @@ const TYPES: Record<string, string> = {
 };
 const typeOf = (key: string) => TYPES[extOf(key, 'bin')] ?? 'application/octet-stream';
 
-const page = (title: string, body: string, depth: number) => `<!doctype html>
+/**
+ * فضای ابری Runflare هدر Cache-Control ما را نادیده می‌گیرد و همه فایل‌ها را ۶ ساعت (به‌علاوه یک روز stale) cache
+ * می‌کند؛ پس مرورگر فهرست خالی قبلی را نشان می‌داد. هر لینک داخلی شماره نسخه همان به‌روزرسانی (?v=) را دارد تا
+ * بعد از هر به‌روزرسانی، فهرست، صفحه‌ها، فایل‌ها و نمایشگر همه از نو و هم‌نسخه گرفته شوند.
+ */
+const withVersion = (href: string, version: string) => `${href}?v=${encodeURIComponent(version)}`;
+
+const page = (title: string, body: string, depth: number, version: string) => `<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${esc(title)} | ${esc(siteConfig.name)}</title>
-<link rel="stylesheet" href="${'../'.repeat(depth)}assets/style.css">
+<link rel="stylesheet" href="${withVersion(`${'../'.repeat(depth)}assets/style.css`, version)}">
 </head>
 <body>
 <header class="top"><a class="brand" href="${esc(siteConfig.url)}">${esc(siteConfig.name)}</a><span class="badge">نسخه پشتیبان کاتالوگ‌ها</span></header>
@@ -43,12 +50,12 @@ ${body}
 </body>
 </html>`;
 
-function catalogHtml(c: MirrorCatalog, files: string[]) {
+function catalogHtml(c: MirrorCatalog, files: string[], version: string) {
   const data = JSON.stringify({ title: c.title, source: c.kind === 'pdf' ? { kind: 'pdf', file: files[0] } : { kind: 'images', pages: files } }).replace(/</g, '\\u003c');
   const download = c.kind === 'pdf' ? `<a class="btn accent" href="${esc(files[0])}" download>دانلود PDF</a>` : '';
   const products = c.products.map((p) => `<li><a href="${esc(p.url)}">${esc(p.name)}</a></li>`).join('');
   return page(c.title, `<main class="wrap">
-<p class="crumb"><a href="../../index.html">همه کاتالوگ‌ها</a></p>
+<p class="crumb"><a href="${withVersion('../../index.html', version)}">همه کاتالوگ‌ها</a></p>
 <h1>${esc(c.title)}</h1>
 <section id="stage" class="stage" aria-label="کاتالوگ ورق‌زدنی ${esc(c.title)}">
   <div id="book-frame" class="book-frame"><div id="book"></div></div>
@@ -65,16 +72,16 @@ function catalogHtml(c: MirrorCatalog, files: string[]) {
 ${products ? `<h2>محصولات این کاتالوگ</h2><ul class="products">${products}</ul>` : ''}
 </main>
 <script type="application/json" id="catalog-data">${data}</script>
-<script type="module" src="../../assets/viewer.js"></script>`, 2);
+<script type="module" src="${withVersion('../../assets/viewer.js', version)}"></script>`, 2, version);
 }
 
-function indexHtml(entries: { id: string; title: string; kind: MirrorCatalog['kind']; pages: number }[]) {
+function indexHtml(entries: { id: string; title: string; kind: MirrorCatalog['kind']; pages: number }[], version: string) {
   const cards = entries
-    .map((e) => `<li><a class="card" href="c/${encodeURIComponent(e.id)}/index.html"><strong>${esc(e.title)}</strong><span>${e.kind === 'pdf' ? 'PDF ورق‌زدنی' : `${toFa(e.pages)} صفحه تصویری`}</span></a></li>`)
+    .map((e) => `<li><a class="card" href="${withVersion(`c/${encodeURIComponent(e.id)}/index.html`, version)}"><strong>${esc(e.title)}</strong><span>${e.kind === 'pdf' ? 'PDF ورق‌زدنی' : `${toFa(e.pages)} صفحه تصویری`}</span></a></li>`)
     .join('');
   return page('کاتالوگ محصولات', `<main class="wrap"><h1>کاتالوگ محصولات</h1>
 ${cards ? `<ul class="cards">${cards}</ul>` : '<p class="status">فعلاً کاتالوگی منتشر نشده است.</p>'}
-</main>`, 0);
+</main>`, 0, version);
 }
 
 const CSS = `:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--muted:#64748b;--border:#e2e8f0;--accent:#2563eb}
@@ -155,6 +162,7 @@ export async function buildMirrorFiles(
   catalogs: MirrorCatalog[],
   fetchFile: (url: string) => Promise<Buffer>,
   assets: { viewerJs: Buffer; workerJs: Buffer },
+  version: string = Date.now().toString(36),
 ): Promise<MirrorBuildResult> {
   const files: MirrorFile[] = [];
   const entries: { id: string; title: string; kind: MirrorCatalog['kind']; pages: number }[] = [];
@@ -166,15 +174,15 @@ export async function buildMirrorFiles(
       const names: string[] = [];
       if (c.kind === 'pdf') {
         own.push({ key: `c/${c.id}/catalog.pdf`, body: await fetchFile(c.sources[0]), type: 'application/pdf' });
-        names.push('catalog.pdf');
+        names.push(withVersion('catalog.pdf', version));
       } else {
         for (const [i, src] of c.sources.entries()) {
           const name = `pages/${i + 1}.${extOf(src, 'webp')}`;
           own.push({ key: `c/${c.id}/${name}`, body: await fetchFile(src), type: typeOf(name) });
-          names.push(name);
+          names.push(withVersion(name, version));
         }
       }
-      own.push({ key: `c/${c.id}/index.html`, body: catalogHtml(c, names), type: TYPES.html });
+      own.push({ key: `c/${c.id}/index.html`, body: catalogHtml(c, names, version), type: TYPES.html });
       files.push(...own);
       entries.push({ id: c.id, title: c.title, kind: c.kind, pages: names.length });
     } catch (error) {
@@ -183,18 +191,19 @@ export async function buildMirrorFiles(
   }
 
   files.push(
-    { key: 'index.html', body: indexHtml(entries), type: TYPES.html },
+    { key: 'index.html', body: indexHtml(entries, version), type: TYPES.html },
     { key: 'assets/style.css', body: CSS, type: TYPES.css },
     { key: 'assets/viewer.js', body: assets.viewerJs, type: TYPES.js },
     { key: 'assets/pdf.worker.min.mjs', body: assets.workerJs, type: TYPES.mjs },
   );
-  return { files, count: entries.length, skipped };
+  return { files, count: entries.length, skipped, version };
 }
 
-/** آدرس عمومی صفحه فهرست نسخه پشتیبان، اگر CATALOG_MIRROR_URL تنظیم شده باشد */
-export function mirrorIndexUrl(): string | null {
+/** آدرس عمومی صفحه فهرست نسخه پشتیبان، اگر CATALOG_MIRROR_URL تنظیم شده باشد؛ با version همان نسخه تازه، نه cache مرورگر */
+export function mirrorIndexUrl(version?: string): string | null {
   const base = process.env.CATALOG_MIRROR_URL?.replace(/\/$/, '');
-  return base ? `${base}/index.html` : null;
+  if (!base) return null;
+  return version ? withVersion(`${base}/index.html`, version) : `${base}/index.html`;
 }
 
 /** آپلود به فضای ابری با کلیدهای CATALOG_MIRROR_* (فقط سمت سرور / اسکریپت؛ هیچ‌وقت NEXT_PUBLIC نیستند) */
