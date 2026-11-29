@@ -5,6 +5,12 @@ import { getSiteSettingsMap } from '@/shared/lib/site-settings-store';
 import { mergeSiteSettings } from '@/shared/lib/site-settings';
 import { iconMetadata } from '@/shared/lib/site-icon';
 
+/**
+ * پنل پشت ورود است و هیچ صفحه‌اش نباید هنگام build از پیش ساخته شود: قبلاً متادیتای همین layout برای هر صفحه پنل
+ * سر build به دیتابیس می‌رفت و قطع لحظه‌ای اتصال دیتابیس کل دیپلوی را شکست می‌داد.
+ */
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata(): Promise<Metadata> {
   const settings = mergeSiteSettings(await getSiteSettingsMap());
   return {
