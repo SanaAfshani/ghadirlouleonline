@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { m as motion } from 'framer-motion';
 import Link from 'next/link';
 import { Plus, Search, Pencil, Trash2, Package, Loader2 } from 'lucide-react';
@@ -9,6 +9,7 @@ import { formatPersianNumber } from '@/shared/lib/utils';
 import type { Product } from '@/shared/types';
 import { SUPPLY_STATUS_LABEL } from '@/shared/lib/supply-status';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
+import { MirrorUpdateButton } from '@/features/admin/catalogs/MirrorUpdateButton';
 
 export default function AdminProductsPage() {
   const confirm = useConfirm();
@@ -18,26 +19,22 @@ export default function AdminProductsPage() {
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const loadProducts = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/products?admin=true&limit=200');
-      const json = await res.json();
-      if (json.success) {
-        setProducts(json.data);
-      } else {
-        toast.error(json.error || 'بارگذاری محصولات ناموفق بود');
-      }
-    } catch {
-      toast.error('خطا در ارتباط با سرور');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  // بارگذاری یک‌باره هنگام باز شدن صفحه؛ state فقط در callbackهای async (loading از اول true است)
   useEffect(() => {
-    loadProducts();
-  }, [loadProducts]);
+    let cancelled = false;
+    fetch('/api/products?admin=true&limit=200')
+      .then((res) => res.json())
+      .then((json) => {
+        if (cancelled) return;
+        if (json.success) setProducts(json.data);
+        else toast.error(json.error || 'بارگذاری محصولات ناموفق بود');
+      })
+      .catch(() => !cancelled && toast.error('خطا در ارتباط با سرور'))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filtered = products.filter(
     (p) =>
@@ -76,6 +73,8 @@ export default function AdminProductsPage() {
             {loading ? 'در حال بارگذاری...' : `${products.length} محصول در سیستم`}
           </p>
         </div>
+        <div className="flex flex-wrap items-start gap-2">
+        <MirrorUpdateButton />
         <Link
           href="/admin/products/new"
           className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] font-semibold hover:bg-[var(--accent)]/90 transition-colors text-sm"
@@ -83,6 +82,7 @@ export default function AdminProductsPage() {
           <Plus className="w-4 h-4" />
           محصول جدید
         </Link>
+        </div>
       </div>
 
       <div className="relative">

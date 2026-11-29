@@ -55,3 +55,4 @@ seo-reports/
 
 # catalog mirror build output (scripts/export-catalog-mirror.ts)
 /.catalog-mirror/
+/public/catalog-mirror/
