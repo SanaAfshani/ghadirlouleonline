@@ -26,6 +26,11 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion'],
+    // سرور build رانفلر ۷۹ هسته دارد و Next به همان تعداد worker می‌سازد؛ هر worker استخر اتصال جدای Prisma دارد و
+    // صدها اتصال هم‌زمان باعث می‌شد دیتابیس اتصال‌ها را ببندد (57P01) و دیپلوی وسط ساخت صفحه‌ها بشکند.
+    cpus: 4,
+    // صفحه‌ای که با قطع لحظه‌ای دیتابیس ساخته نشد دوباره امتحان می‌شود، نه این‌که کل build شکست بخورد
+    staticGenerationRetryCount: 3,
   },
   turbopack: {
     root: __dirname,
