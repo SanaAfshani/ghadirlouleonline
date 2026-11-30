@@ -70,18 +70,21 @@ export default async function HomePage({ params }: Props) {
       <JsonLd data={organizationSchema(settings)} />
       <JsonLd data={localBusinessSchema(settings)} />
       <JsonLd data={websiteSchema(settings)} />
-      {/* بخش‌ها با اسکرول مثل کارت روی هم می‌آیند (StackedSections) */}
-      <StackedSections>
-      <HeroSection categories={categories} board={board} content={hero} />
       {/*
-        بخش‌هایی که خودشان انیمیشن ورود دارند (ServicesSection
-        و تیترها) دست‌نخورده می‌مانند؛ بقیه با همان حرکت داخل Reveal می‌آیند تا کل صفحه یکدست باشد.
-        هرو پوشانده نمی‌شود — اولین چیز صفحه است و نباید منتظر اسکرول بماند.
+        فقط دو جای صفحه کارتی روی هم می‌آیند (StackedSections) — جایی که لحظه دیدنی می‌سازد:
+        قیمت روز روی هرو، و خدمات روی خطوط محصول. بخش‌های متنی و فهرستی (مجله، کارخانه، متن سئو) عادی اسکرول
+        می‌شوند تا خواندنشان راحت باشد؛ آن‌ها فقط با Reveal محو و وارد می‌شوند.
       */}
-      {/* قیمت‌ها بدون انیمیشن ورود (محوشدن) — همیشه واضح */}
-      <LatestPrices board={board} content={prices} />
-      <ProductLinesSection categories={categories} content={productLines} locale={locale} />
-      <ServicesSection content={services} />
+      <StackedSections>
+        <HeroSection categories={categories} board={board} content={hero} />
+        {/* قیمت‌ها بدون انیمیشن ورود (محوشدن) — همیشه واضح */}
+        <LatestPrices board={board} content={prices} />
+      </StackedSections>
+      <StackedSections>
+        <ProductLinesSection categories={categories} content={productLines} locale={locale} />
+        {/* خدمات انیمیشن ورود خودش را دارد، پس Reveal نمی‌گیرد */}
+        <ServicesSection content={services} />
+      </StackedSections>
       <Reveal>
         <BlogPreview posts={posts.map((post) => localizeRecord(post, locale, 'title'))} content={blog} locale={locale} />
       </Reveal>
@@ -100,7 +103,6 @@ export default async function HomePage({ params }: Props) {
       <Reveal>
         <SeoContent html={settings.homeSeoContent} />
       </Reveal>
-      </StackedSections>
     </>
   );
 }
