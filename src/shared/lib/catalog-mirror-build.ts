@@ -77,7 +77,13 @@ ${body}
 <script>
 // حالت آفلاین: کاتالوگی که یک بار باز شده بدون اینترنت هم باز می‌شود (sw.js در ریشه نسخه پشتیبان)؛ نشان «آفلاین» با وضعیت شبکه
 (function(){var d=document.documentElement,s=function(){d.classList.toggle('is-offline',!navigator.onLine)};s();addEventListener('online',s);addEventListener('offline',s);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('${root}sw.js',{scope:'${root || './'}'}).catch(function(){});})();
+if(!('serviceWorker' in navigator))return;var sw=navigator.serviceWorker;
+// اولین بازدید: صفحه و فایل‌هایش قبل از فعال شدن sw.js آمده‌اند؛ بعد از کنترل همان‌ها یک بار دیگر از sw.js رد می‌شوند
+// تا ذخیره شوند (آنچه از قبل در حافظه است، مثل PDF، دوباره دانلود نمی‌شود)
+// فایل‌های ثابت صریح (زمان رسیدن فونت و worker معلوم نیست) + بقیه از performance بعد از load (عکس جلدها، PDF)
+var warm=function(){['','style.css','viewer.js','pdf.worker.min.mjs','logo.webp','Vazirmatn-Regular.ttf','Vazirmatn-Bold.ttf'].map(function(f){return f?new URL('${root}assets/'+f,location.href).href:location.href}).concat(performance.getEntriesByType('resource').map(function(r){return r.name})).forEach(function(u){if(u.indexOf(location.origin)===0)fetch(u).catch(function(){})})};
+if(!sw.controller)sw.addEventListener('controllerchange',function(){document.readyState==='complete'?warm():addEventListener('load',warm,{once:true})},{once:true});
+sw.register('${root}sw.js',{scope:'${root || './'}'}).catch(function(){});})();
 </script>
 </body>
 </html>`;
