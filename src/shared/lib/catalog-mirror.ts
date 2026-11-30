@@ -18,11 +18,12 @@ function mirrorIdFromPath(path: string): string | null {
 }
 
 /**
- * آدرس همیشه در دسترس کاتالوگ روی فضای ابری — فقط وقتی CATALOG_MIRROR_URL تنظیم شده (یعنی نسخه پشتیبان آپلود شده).
- * فقط سمت سرور خوانده می‌شود؛ متغیر عمداً NEXT_PUBLIC نیست.
+ * آدرس همیشه در دسترس کاتالوگ — فقط وقتی CATALOG_MIRROR_URL تنظیم شده (یعنی نسخه پشتیبان آپلود شده).
+ * CATALOG_MIRROR_URL آدرس سرویس nginx جلوی فضای ابری است (deploy/catalog-proxy)، که «پوشه/» را index.html
+ * نشان می‌دهد؛ پس آدرس کوتاه /c/<id>/ است. فقط سمت سرور خوانده می‌شود؛ متغیر عمداً NEXT_PUBLIC نیست.
  */
 export function mirrorCatalogUrl(path: string): string | null {
   const base = process.env.CATALOG_MIRROR_URL?.replace(/\/$/, '');
   const id = mirrorIdFromPath(path);
-  return base && id ? `${base}/c/${encodeURIComponent(id)}/index.html` : null;
+  return base && id ? `${base}/c/${encodeURIComponent(id)}/` : null;
 }

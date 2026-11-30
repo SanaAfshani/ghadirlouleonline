@@ -9,7 +9,7 @@
  * فهرست (/api/catalogs/mirror) و فایل‌ها هر دو از خود سایت می‌آیند — بدون دسترسی مستقیم به دیتابیس، از هر شبکه‌ای.
  * اگر فهرست گرفته نشود چیزی آپلود نمی‌شود، تا نسخه سالم قبلی با فهرست خالی بازنویسی نشود.
  * متغیرهای .env برای آپلود: CATALOG_MIRROR_S3_ENDPOINT، CATALOG_MIRROR_BUCKET، CATALOG_MIRROR_ACCESS_KEY،
- * CATALOG_MIRROR_SECRET_KEY؛ و CATALOG_MIRROR_URL (آدرس عمومی).
+ * CATALOG_MIRROR_SECRET_KEY؛ و CATALOG_MIRROR_URL (آدرس عمومی: سرویس deploy/catalog-proxy، مثلاً https://catalog.ghadirlouleonline.ir).
  */
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';

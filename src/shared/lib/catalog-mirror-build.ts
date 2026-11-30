@@ -330,11 +330,14 @@ export async function buildMirrorFiles(
   return { files, count: entries.length, skipped, version };
 }
 
-/** آدرس عمومی صفحه فهرست نسخه پشتیبان، اگر CATALOG_MIRROR_URL تنظیم شده باشد؛ با version همان نسخه تازه، نه cache مرورگر */
+/**
+ * آدرس عمومی صفحه فهرست نسخه پشتیبان (ریشه سرویس deploy/catalog-proxy)، اگر CATALOG_MIRROR_URL تنظیم شده باشد؛
+ * با version همان نسخه تازه، نه cache مرورگر
+ */
 export function mirrorIndexUrl(version?: string): string | null {
   const base = process.env.CATALOG_MIRROR_URL?.replace(/\/$/, '');
   if (!base) return null;
-  return version ? withVersion(`${base}/index.html`, version) : `${base}/index.html`;
+  return version ? withVersion(`${base}/`, version) : `${base}/`;
 }
 
 /** آپلود به فضای ابری با کلیدهای CATALOG_MIRROR_* (فقط سمت سرور / اسکریپت؛ هیچ‌وقت NEXT_PUBLIC نیستند) */
