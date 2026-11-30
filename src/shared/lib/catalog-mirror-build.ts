@@ -63,7 +63,10 @@ const page = (title: string, body: string, depth: number, version: string) => {
       <img src="${withVersion(`${root}assets/logo.webp`, version)}" alt="" width="40" height="40">
       <span><strong>${esc(siteConfig.name)}</strong><small>کاتالوگ محصولات</small></span>
     </a>
-    <a class="site-link" href="${esc(siteConfig.url)}">سایت اصلی ${ICON_NEXT}</a>
+    <span class="top__end">
+      <span class="offline-badge" role="status">آفلاین — نسخه ذخیره‌شده</span>
+      <a class="site-link" href="${esc(siteConfig.url)}">سایت اصلی ${ICON_NEXT}</a>
+    </span>
   </div>
 </header>
 ${body}
@@ -71,6 +74,11 @@ ${body}
   <p class="foot__badge">${ICON_SHIELD} نسخه پشتیبان همیشه در دسترس — حتی وقتی سایت اصلی باز نمی‌شود</p>
   <a href="${esc(siteConfig.url)}">${host}</a>
 </footer>
+<script>
+// حالت آفلاین: کاتالوگی که یک بار باز شده بدون اینترنت هم باز می‌شود (sw.js در ریشه نسخه پشتیبان)؛ نشان «آفلاین» با وضعیت شبکه
+(function(){var d=document.documentElement,s=function(){d.classList.toggle('is-offline',!navigator.onLine)};s();addEventListener('online',s);addEventListener('offline',s);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('${root}sw.js',{scope:'${root || './'}'}).catch(function(){});})();
+</script>
 </body>
 </html>`;
 };
@@ -155,6 +163,7 @@ main{flex:1}a{color:var(--accent)}img{max-width:100%}
 .brand span{display:flex;flex-direction:column;line-height:1.4}.brand strong{font-weight:900;font-size:15px}.brand small{color:#94a3b8;font-size:12px}
 .site-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);color:#fff;text-decoration:none;font-size:13px;font-weight:700}
 .site-link:hover{background:rgba(255,255,255,.08)}
+.top__end{display:flex;align-items:center;gap:8px}.offline-badge{display:none;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:#f59e0b;color:#0f172a;font-size:12px;font-weight:900}.is-offline .offline-badge{display:inline-flex}
 .hero{position:relative;overflow:hidden;color:#fff;padding:48px 0 88px;background:radial-gradient(60% 120% at 85% 0%,rgba(37,99,235,.45),transparent 60%),linear-gradient(160deg,#0f172a,#1e293b)}
 .hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:32px 32px;mask-image:radial-gradient(ellipse at 70% 30%,#000 20%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at 70% 30%,#000 20%,transparent 75%)}
 .hero .wrap{position:relative}.hero--sm{padding:24px 0 80px}
@@ -200,8 +209,49 @@ main{flex:1}a{color:var(--accent)}img{max-width:100%}
 .foot{margin-top:48px;padding:24px 16px 32px;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--border);background:var(--card)}
 .foot__badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 4px;color:var(--ink);font-weight:700}.foot__badge svg{color:#16a34a}
 .foot a{display:inline-flex;min-height:44px;align-items:center;font-weight:700}
-@media (max-width:480px){.hero{padding:32px 0 80px}.cards{grid-template-columns:1fr}.site-link{padding:0 10px}.brand small{display:none}}
+@media (max-width:480px){.hero{padding:32px 0 80px}.cards{grid-template-columns:1fr}.site-link{padding:0 10px}.brand small{display:none}.is-offline .site-link{display:none}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}.book{transform:none}}`;
+
+/**
+ * Service worker نسخه پشتیبان (در ریشه آپلود می‌شود تا scope آن کل نسخه پشتیبان باشد، چه روی دامنه catalog و
+ * چه آدرس مستقیم فضای ابری /ghadir-catalogs/).
+ * - صفحه، اسکریپت و CSS: اول شبکه (همیشه نسخه تازه)، بدون اینترنت از حافظه
+ * - PDF، عکس، فونت و worker: اول حافظه؛ اگر بیش از یک روز مانده در پس‌زمینه تازه می‌شود (PDF چند مگابایتی هر بار دانلود نشود)
+ * کلید حافظه بدون ?v= است (شماره نسخه فقط برای cache مرورگر است) و «پوشه/» همان index.html حساب می‌شود.
+ */
+const SW = `const CACHE='catalog-mirror-v1';
+const HEAVY=/\\.(pdf|webp|jpe?g|png|ttf|mjs)$/i;
+const DAY=864e5;
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  for(const k of await caches.keys())if(k!==CACHE&&k.startsWith('catalog-mirror-'))await caches.delete(k);
+  await self.clients.claim();
+})()));
+const keyOf=r=>{const u=new URL(r.url);u.search='';u.hash='';if(u.pathname.endsWith('/'))u.pathname+='index.html';return u.href;};
+// ذخیره نشدن (مثلاً پر بودن حافظه مرورگر) نباید پاسخی را که از شبکه رسیده خراب کند
+async function save(req,res){
+  if(res.status===200&&res.type==='basic'){try{const c=await caches.open(CACHE);await c.put(keyOf(req),res.clone());}catch(e){}}
+  return res;
+}
+async function networkFirst(req){
+  try{return await save(req,await fetch(req));}
+  catch(err){const hit=await caches.match(keyOf(req));if(hit)return hit;throw err;}
+}
+async function cacheFirst(e,req){
+  const hit=await caches.match(keyOf(req));
+  if(!hit)return save(req,await fetch(req));
+  const age=Date.now()-Date.parse(hit.headers.get('date')||'');
+  if(!(age<DAY))e.waitUntil(fetch(req).then(r=>save(req,r)).catch(()=>{}));
+  return hit;
+}
+self.addEventListener('fetch',e=>{
+  const req=e.request;
+  if(req.method!=='GET'||req.headers.has('range'))return;
+  const url=new URL(req.url);
+  if(url.origin!==location.origin||!url.pathname.startsWith(new URL(self.registration.scope).pathname))return;
+  e.respondWith(HEAVY.test(url.pathname)?cacheFirst(e,req):networkFirst(req));
+});
+`;
 
 /**
  * فایل کاتالوگ فقط از منابع مجاز گرفته می‌شود: مسیرهای عمومی خود سایت (آپلودها، رسانه، PDF کاتالوگ ساخته‌شده)،
@@ -321,6 +371,7 @@ export async function buildMirrorFiles(
   files.push(
     { key: 'index.html', body: indexHtml(entries, version), type: TYPES.html },
     { key: 'assets/style.css', body: CSS, type: TYPES.css },
+    { key: 'sw.js', body: SW, type: TYPES.js },
     { key: 'assets/viewer.js', body: assets.viewerJs, type: TYPES.js },
     { key: 'assets/pdf.worker.min.mjs', body: assets.workerJs, type: TYPES.mjs },
     { key: 'assets/Vazirmatn-Regular.ttf', body: assets.fontRegular, type: 'font/ttf' },

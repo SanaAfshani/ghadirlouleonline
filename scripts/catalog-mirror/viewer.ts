@@ -24,7 +24,8 @@ async function loadPages(source: Source, onPage: (i: number, url: string) => voi
   const worker = new URL('./pdf.worker.min.mjs', import.meta.url);
   worker.search = new URL(import.meta.url).search;
   pdfjs.GlobalWorkerOptions.workerSrc = worker.href;
-  const doc = await pdfjs.getDocument({ url: source.file }).promise;
+  // یک درخواست کامل به‌جای تکه‌تکه (Range): پاسخ ۲۰۶ در حافظه آفلاین (sw.js) ذخیره نمی‌شود
+  const doc = await pdfjs.getDocument({ url: source.file, disableRange: true }).promise;
   const first = (await doc.getPage(1)).getViewport({ scale: 1 });
   // رندر پس‌زمینه، صفحه به صفحه
   (async () => {
