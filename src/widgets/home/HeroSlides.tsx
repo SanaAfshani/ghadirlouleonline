@@ -1,20 +1,24 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import type { HeroSlide } from '@/shared/lib/site-settings';
-import { cn } from '@/shared/lib/utils';
-import { useMessages } from '@/shared/i18n/LocaleProvider';
+import { useLocale, useMessages } from '@/shared/i18n/LocaleProvider';
 import { defineMessages, fill } from '@/shared/i18n/messages';
+import { digits } from '@/shared/i18n/format';
 
 const messages = defineMessages({
-  fa: { slide: 'عکس {n} از {total}' },
-  en: { slide: 'Photo {n} of {total}' },
+  fa: { slide: 'عکس {n} از {total}', prev: 'عکس قبلی', next: 'عکس بعدی', slides: 'عکس‌های بالای صفحه' },
+  en: { slide: 'Photo {n} of {total}', prev: 'Previous photo', next: 'Next photo', slides: 'Header photos' },
 });
 
+/** مدت نمایش هر اسلاید — همان مدت پرشدن نوار پیشرفت (hero-progress در globals.css) */
 const INTERVAL = 6000;
-/** بیش از این تعداد اسلاید، نقطه‌ها فشرده‌تر می‌شوند تا ردیفشان در عرض موبایل جا شود */
-const COMPACT_DOTS_FROM = 9;
+/** کمترین جابه‌جایی انگشت (پیکسل) که «کشیدن» حساب می‌شود */
+const SWIPE_MIN = 50;
+
+const pad = (n: number) => String(n).padStart(2, '0');
 
 /**
  * پس‌زمینه هرو: یک عکس ثابت یا اسلایدر محو‌شونده.
@@ -22,6 +26,11 @@ const COMPACT_DOTS_FROM = 9;
  * عکس اول همان تصویر LCP صفحه است، پس دقیقاً مثل قبل preload و fetchPriority بالا می‌گیرد.
  * عکس‌های بعدی فقط وقتی به آن‌ها می‌رسیم رندر می‌شوند، پس سرِ بارگذاری اول با LCP رقابت نمی‌کنند.
  * با یک عکس، هیچ تایمر و هیچ لایه اضافه‌ای ساخته نمی‌شود و رفتار صفحه عیناً حالت قبل است.
+ *
+ * ناوبری به سبک «استوری»: نوار هر اسلاید در مدت نمایشش پر می‌شود و پایان همان انیمیشن اسلاید بعد را می‌آورد،
+ * پس توقف (hover یا فوکوس روی کنترل‌ها) نوار و زمان‌بندی را با هم نگه می‌دارد. کنار نوارها شماره، توضیح عکس
+ * (متن جایگزین همان اسلاید) و دکمه قبلی/بعدی است؛ در گوشی کشیدن انگشت روی هرو هم اسلاید را عوض می‌کند.
+ * با «کاهش حرکت» نوار پر نمی‌شود و اسلاید خودکار عوض نمی‌شود؛ دکمه‌ها کار می‌کنند.
  */
 export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
   const [active, setActive] = useState(0);
@@ -32,28 +41,47 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
    */
   const [seen, setSeen] = useState(0);
   const [paused, setPaused] = useState(false);
+  const controls = useRef<HTMLDivElement>(null);
+  const locale = useLocale();
   const t = useMessages(messages);
 
-  const many = slides.length > 1;
-  const compact = slides.length >= COMPACT_DOTS_FROM;
+  const total = slides.length;
+  const many = total > 1;
   const go = (i: number) => {
-    setActive(i);
-    setSeen((s) => Math.max(s, i));
+    const next = (i + total) % total;
+    setActive(next);
+    setSeen((s) => Math.max(s, next));
   };
 
+  // کشیدن انگشت روی کل هرو — در راست‌به‌چپ «بعدی» سمت چپ است، پس کشیدن به راست اسلاید بعد را می‌آورد
   useEffect(() => {
-    if (!many || paused) return;
-    // کاربری که انیمیشن کمتر خواسته، اسلاید خودکار نمی‌بیند؛ نقطه‌ها دستی کار می‌کنند
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = setInterval(() => {
-      setActive((i) => {
-        const next = (i + 1) % slides.length;
+    const section = controls.current?.closest('section');
+    if (!many || !section) return;
+    let start: { x: number; y: number } | null = null;
+    const onStart = (e: TouchEvent) => {
+      const target = e.target as Element;
+      start = target.closest('input, textarea, select') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (!start) return;
+      const dx = e.changedTouches[0].clientX - start.x;
+      const dy = e.changedTouches[0].clientY - start.y;
+      start = null;
+      if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const delta = (document.documentElement.dir === 'rtl' ? dx > 0 : dx < 0) ? 1 : -1;
+      setActive((a) => {
+        const next = (a + delta + total) % total;
         setSeen((s) => Math.max(s, next));
         return next;
       });
-    }, INTERVAL);
-    return () => clearInterval(id);
-  }, [many, paused, slides.length]);
+    };
+    section.addEventListener('touchstart', onStart, { passive: true });
+    section.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      section.removeEventListener('touchstart', onStart);
+      section.removeEventListener('touchend', onEnd);
+    };
+  }, [many, total]);
 
   return (
     <>
@@ -100,34 +128,77 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
       })}
 
       {many && (
-        <div
-          className="absolute bottom-14 sm:bottom-[4.25rem] left-1/2 -translate-x-1/2 z-10 flex items-center"
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-        >
-          {slides.map((slide, i) => (
-            <button
-              key={`${i}-${slide.image}`}
-              type="button"
-              onClick={() => go(i)}
-              onFocus={() => setPaused(true)}
-              onBlur={() => setPaused(false)}
-              aria-label={fill(t.slide, { n: i + 1, total: slides.length })}
-              aria-current={i === active}
-              // ناحیه لمس: ۴۴ پیکسل ارتفاع و دست‌کم ۲۴ عرض (WCAG 2.5.8)؛ با اسلایدهای زیاد ۲۰ عرض تا ردیف در موبایل جا شود
-              className={cn('group grid place-items-center h-11', compact ? 'min-w-5' : 'min-w-6 px-1')}
-            >
-              <span
-                className={cn(
-                  'block rounded-full transition-all',
-                  compact ? 'h-2' : 'h-2.5',
-                  i === active
-                    ? cn('bg-[var(--accent)]', compact ? 'w-5' : 'w-7')
-                    : cn('bg-white/50 group-hover:bg-white/80', compact ? 'w-2' : 'w-2.5'),
-                )}
-              />
-            </button>
-          ))}
+        <div ref={controls} className="absolute inset-x-0 bottom-14 lg:bottom-16 z-10">
+          <div
+            role="group"
+            aria-label={t.slides}
+            className="container-main flex items-center gap-3"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
+          >
+            {/* شماره، نوارها و توضیح عکس در یک قرص شیشه‌ای — روی هر عکسی خوانا */}
+            <div className="flex min-w-0 flex-1 sm:flex-none sm:w-[34rem] max-w-full items-center gap-3 h-11 ps-4 pe-3 rounded-full border border-white/15 bg-[rgba(15,23,42,0.5)] backdrop-blur-md">
+              <span className="shrink-0 text-xs font-bold text-white/90 num tabular-nums" aria-hidden>
+                <span className="text-sm font-black text-white">{digits(pad(active + 1), locale)}</span>
+                <span className="mx-1 text-white/50">/</span>
+                {digits(pad(total), locale)}
+              </span>
+
+              <div className="flex min-w-0 flex-1 items-center gap-1">
+                {slides.map((slide, i) => (
+                  <button
+                    key={`${i}-${slide.image}`}
+                    type="button"
+                    onClick={() => go(i)}
+                    aria-label={fill(t.slide, { n: i + 1, total })}
+                    aria-current={i === active}
+                    // ناحیه لمس ۴۴ پیکسل ارتفاع؛ خود نوار ۴ پیکسل
+                    className="group h-11 min-w-0 flex-1 grid items-center"
+                  >
+                    <span className="block h-1 overflow-hidden rounded-full bg-white/25 transition-colors group-hover:bg-white/40">
+                      {i < active && <span className="block h-full w-full bg-white/80" />}
+                      {i === active && (
+                        <span
+                          key={active}
+                          onAnimationEnd={() => go(active + 1)}
+                          style={{ animationDuration: `${INTERVAL}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+                          className="hero-progress block h-full w-full bg-[var(--accent)] ltr:origin-left rtl:origin-right"
+                        />
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {slides[active].alt && (
+                <p className="hidden md:flex min-w-0 max-w-[45%] items-center gap-1.5 ps-3 border-s border-white/15 text-xs text-white/85">
+                  <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden />
+                  <span className="truncate">{slides[active].alt}</span>
+                </p>
+              )}
+            </div>
+
+            <div className="flex shrink-0 gap-1.5">
+              <button
+                type="button"
+                onClick={() => go(active - 1)}
+                aria-label={t.prev}
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-white grid place-items-center transition-colors hover:bg-white/25"
+              >
+                <ChevronRight className="w-5 h-5 ltr:rotate-180" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => go(active + 1)}
+                aria-label={t.next}
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-white grid place-items-center transition-colors hover:bg-white/25"
+              >
+                <ChevronLeft className="w-5 h-5 ltr:rotate-180" aria-hidden />
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>

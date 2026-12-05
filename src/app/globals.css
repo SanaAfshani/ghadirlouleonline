@@ -981,6 +981,13 @@ html[dir='rtl'] :is(input, textarea, select)[dir='ltr']:not(.text-left) {
 }
 .hero-kenburns { animation: hero-kenburns 9s ease-out forwards; }
 
+/* نوار پیشرفت اسلاید فعال هرو؛ مدت از کامپوننت (HeroSlides) و پایانش اسلاید بعد را می‌آورد */
+@keyframes hero-progress {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.hero-progress { animation: hero-progress linear forwards; }
+
 /* جریان آب داخل لوله‌ها (خط‌چین متحرک SVG) */
 @keyframes flow-dash { to { stroke-dashoffset: -120; } }
 .flow-dash {
@@ -1266,6 +1273,8 @@ html[dir='rtl'] :is(input, textarea, select)[dir='ltr']:not(.text-left) {
 
 @media (prefers-reduced-motion: reduce) {
   .flow-dash, .float-y, .hero-kenburns { animation: none; }
+  /* بدون انیمیشن، اسلاید خودکار عوض نمی‌شود (پایان انیمیشن نوار جلو می‌برد) — نوار فعال پر نشان داده می‌شود */
+  .hero-progress { animation: none; }
   .page-enter, .icon-tile--float, .live-dot::after { animation: none; }
   .icon-tile, .icon-tile::after { transition: none; }
   [style*="pipe-spin"], [style*="gauge"] { animation: none !important; }

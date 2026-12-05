@@ -50,7 +50,7 @@ export function HeroSection({ categories, board, content }: { categories: NavCat
       <div className="absolute inset-0 -z-10 max-lg:bg-[rgba(15,23,42,0.5)] lg:ltr:bg-[linear-gradient(90deg,rgba(15,23,42,0.84)_0%,rgba(15,23,42,0.7)_35%,rgba(15,23,42,0.45)_58%,rgba(15,23,42,0.15)_80%,rgba(15,23,42,0.05)_100%)] lg:rtl:bg-[linear-gradient(270deg,rgba(15,23,42,0.84)_0%,rgba(15,23,42,0.7)_35%,rgba(15,23,42,0.45)_58%,rgba(15,23,42,0.15)_80%,rgba(15,23,42,0.05)_100%)]" />
       <div className="absolute inset-x-0 bottom-0 h-28 -z-10 bg-gradient-to-t from-[var(--ink)]/80 to-transparent" />
 
-      <div className="container-main grid grid-cols-1 lg:grid-cols-[1fr_470px] items-center gap-8 lg:gap-14 pt-8 pb-16 sm:pt-12 sm:pb-20 lg:pt-20 lg:pb-28">
+      <div className="container-main grid grid-cols-1 lg:grid-cols-[1fr_470px] items-center gap-8 lg:gap-14 pt-8 pb-28 sm:pt-12 lg:pt-20 lg:pb-36">
         <div className="min-w-0 text-legible">
           {/* جایگاه اصلی برند — اولین چیزی که دیده می‌شود؛ به پیام رسمی نمایندگی می‌رود */}
           <Link
