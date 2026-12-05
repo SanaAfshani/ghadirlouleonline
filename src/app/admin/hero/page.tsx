@@ -8,7 +8,7 @@ import { ChevronDown, ChevronUp, ExternalLink, GalleryHorizontal, Loader2, Plus,
 import { ImageUploader } from '@/shared/ui/ImageUploader';
 import { IconTile } from '@/shared/ui/IconTile';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { parseHeroSlides, type HeroSlide } from '@/shared/lib/site-settings';
+import { MAX_HERO_SLIDES, parseHeroSlides, type HeroSlide } from '@/shared/lib/site-settings';
 import { requestTranslation } from '@/features/admin/content/translate-client';
 import { faDigits, formatPersianNumber } from '@/shared/lib/utils';
 import { cn } from '@/shared/lib/utils';
@@ -279,11 +279,12 @@ export default function AdminHeroPage() {
         <button
           type="button"
           onClick={() => setList((l) => [...l!, { ...EMPTY }])}
-          disabled={list.length >= 8}
+          disabled={list.length >= MAX_HERO_SLIDES}
           className="h-11 px-4 rounded-xl bg-[var(--muted)] text-sm font-semibold flex items-center gap-2 hover:bg-[var(--border)] transition-colors disabled:opacity-40"
         >
           <Plus className="w-4 h-4" />
           افزودن اسلاید
+          <span className="text-xs text-[var(--muted-foreground)]">{faDigits(list.length)} از {faDigits(MAX_HERO_SLIDES)}</span>
         </button>
         <button
           type="button"

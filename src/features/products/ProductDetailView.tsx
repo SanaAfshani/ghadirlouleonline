@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Link } from '@/shared/i18n/Link';
 import { m as motion } from 'framer-motion';
 import {
-  BookOpen, Check, ChevronLeft, Clock, Download, FileText, Headphones, ListChecks, MessageCircle, Phone, Table2,
+  BookOpen, Check, ChevronLeft, Clock, Download, FileText, Headphones, ListChecks, MessageCircle, Phone, ShieldCheck, Table2,
 } from 'lucide-react';
 import type { Product } from '@/shared/types';
 import type { ProductListItem } from '@/shared/lib/serializers';
@@ -404,19 +404,52 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
               </div>
             )}
 
+            {/* کارت کوچک آزمایشگاه کنترل کیفیت — همان دسته‌هایی که گواهی دارند؛ مراحل کامل در صفحه کارخانه */}
+            {showCertificates && copy.labTitle && (
+              <Link
+                href={copy.labLink || '/factory#quality'}
+                className="group mt-4 flex items-center gap-3 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-3 hover:border-[var(--accent)] transition-colors"
+              >
+                {copy.labImage && (
+                  <span className="relative w-16 h-16 shrink-0 overflow-hidden rounded-2xl bg-[var(--muted)]">
+                    <Image src={copy.labImage} alt="" fill sizes="64px" className="object-cover" />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 font-black text-sm">
+                    <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600" />
+                    {copy.labTitle}
+                  </span>
+                  {copy.labText && <span className="mt-1 block text-xs leading-6 text-[var(--muted-foreground)] num"><LtrCodes text={copy.labText} /></span>}
+                </span>
+                {copy.labLinkLabel && (
+                  <span className="hidden sm:flex items-center gap-1 shrink-0 text-xs font-bold text-[var(--accent-text)]">
+                    {copy.labLinkLabel}
+                    <ChevronLeft className="w-4 h-4 ltr:rotate-180" />
+                  </span>
+                )}
+                <ChevronLeft aria-hidden className="sm:hidden w-4 h-4 shrink-0 text-[var(--muted-foreground)] ltr:rotate-180" />
+              </Link>
+            )}
+
             {/* کارشناس فروش — موبایل (در دسکتاپ سایدبار همین کار را می‌کند) */}
-            <div className="lg:hidden mt-4 flex items-center gap-3 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-3">
-              <span className="relative shrink-0">
-                <Image src="/images/site/sales-expert-pipe-avatar.webp" alt={salesExpertName} width={56} height={56} className="w-14 h-14 rounded-2xl object-cover ring-2 ring-[var(--accent)]" />
-                <span className="live-dot absolute -bottom-0.5 -end-0.5 ring-2 ring-[var(--card)]" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-black text-[15px] leading-6">{salesExpertName}</p>
-                <p className="text-[11px] text-[var(--muted-foreground)]">{salesExpertRole} · {copy.salesTagline}</p>
+            {/* دکمه‌ها ردیف جدا دارند: کنار نام، سه دکمه نام و سمت کارشناس را در عرض گوشی می‌شکستند */}
+            <div className="lg:hidden mt-4 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-3">
+              <div className="flex items-center gap-3">
+                <span className="relative block shrink-0">
+                  <Image src="/images/site/sales-expert-pipe-avatar.webp" alt={salesExpertName} width={56} height={56} className="w-14 h-14 rounded-2xl object-cover ring-2 ring-[var(--accent)]" />
+                  <span className="live-dot absolute -bottom-0.5 -end-0.5 ring-2 ring-[var(--card)]" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-black text-[15px] leading-6">{salesExpertName}</p>
+                  <p className="text-[11px] text-[var(--muted-foreground)]">{salesExpertRole} · {copy.salesTagline}</p>
+                </div>
               </div>
-              <a href={phoneHref} aria-label={t.call} className="w-11 h-11 rounded-2xl bg-[var(--ink)] text-white grid place-items-center shrink-0"><Phone className="w-5 h-5" /></a>
-              <a href={whatsappUrl} target="_blank" rel="noopener" aria-label={t.whatsapp} className="w-11 h-11 rounded-2xl bg-[#128C7E] text-white grid place-items-center shrink-0"><MessageCircle className="w-5 h-5" /></a>
-              <RubikaButton message={rubikaMessage(product.name)} label={t.rubika} className="w-11 h-11 rounded-2xl bg-white border border-[var(--border)] grid place-items-center shrink-0"><RubikaIcon className="w-6" /></RubikaButton>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <a href={phoneHref} aria-label={t.call} className="h-11 rounded-2xl bg-[var(--ink)] text-white grid place-items-center"><Phone className="w-5 h-5" /></a>
+                <a href={whatsappUrl} target="_blank" rel="noopener" aria-label={t.whatsapp} className="h-11 rounded-2xl bg-[#128C7E] text-white grid place-items-center"><MessageCircle className="w-5 h-5" /></a>
+                <RubikaButton message={rubikaMessage(product.name)} label={t.rubika} className="h-11 rounded-2xl bg-white border border-[var(--border)] grid place-items-center"><RubikaIcon className="w-6" /></RubikaButton>
+              </div>
             </div>
 
             {/* خلاصه قیمت — زنده */}

@@ -38,7 +38,7 @@ export const productDetailCopy = defineSection({
   key: 'products.detail',
   title: 'متن‌های صفحه هر محصول',
   preview: ANY_PRODUCT_PATH,
-  description: 'متن‌های ثابتی که در صفحه همه محصولات تکرار می‌شوند (کارت کارشناس فروش، قیمت و کاتالوگ).',
+  description: 'متن‌های ثابتی که در صفحه همه محصولات تکرار می‌شوند (کارت کارشناس فروش، قیمت، کاتالوگ و کارت آزمایشگاه).',
   fields: {
     salesPrompt: { type: 'text', label: 'دعوت به تماس در کارت کارشناس فروش' },
     salesStatus: { type: 'text', label: 'وضعیت کنار سمت کارشناس (دسکتاپ)', hint: 'بعد از سمت کارشناس با « · » می‌آید.' },
@@ -46,6 +46,11 @@ export const productDetailCopy = defineSection({
     noPriceHint: { type: 'text', label: 'توضیح زیر «استعلام قیمت» (محصول بدون جدول قیمت)' },
     comingSoonNote: { type: 'text', label: 'توضیح محصولِ «به زودی»', multiline: true },
     catalogIntro: { type: 'text', label: 'توضیح بخش کاتالوگ و مدارک فنی', multiline: true },
+    labTitle: { type: 'text', label: 'کارت آزمایشگاه: عنوان', hint: 'فقط در محصولاتی که گواهی استاندارد دارند (لوله کاروگیت و دیواره ساختمند). خالی = کارت نمایش داده نمی‌شود.' },
+    labText: { type: 'text', label: 'کارت آزمایشگاه: متن', multiline: true },
+    labLinkLabel: { type: 'text', label: 'کارت آزمایشگاه: متن لینک' },
+    labLink: { type: 'link', label: 'کارت آزمایشگاه: لینک' },
+    labImage: { type: 'image', label: 'کارت آزمایشگاه: عکس' },
   },
   defaults: {
     fa: {
@@ -55,6 +60,11 @@ export const productDetailCopy = defineSection({
       noPriceHint: 'برای قیمت روز و خرید عمده با کارشناسان تماس بگیرید.',
       comingSoonNote: 'عرضه این محصول به زودی آغاز می‌شود. برای استعلام قیمت و اطلاع از زمان عرضه درخواست ثبت کنید.',
       catalogIntro: 'کاتالوگ رسمی با جدول سایزها، ابعاد و کد فنی — برای مطالعه آفلاین دانلود کنید یا همین‌جا ببینید.',
+      labTitle: 'آزمایش‌شده در آزمایشگاه کارخانه',
+      labText: 'از مواد اولیه تا بارگیری؛ سختی حلقوی، ضربه، آون، OIT و آزمون‌های دیگر — تا لوله با بهترین کیفیت به پروژه شما برسد.',
+      labLinkLabel: 'مراحل آزمون',
+      labLink: '/factory#quality',
+      labImage: '/images/factory/lab-ring-stiffness.webp',
     },
     en: {
       salesPrompt: 'Call us for a price or to order this product',
@@ -63,6 +73,9 @@ export const productDetailCopy = defineSection({
       noPriceHint: 'Contact our sales team for today’s price and bulk orders.',
       comingSoonNote: 'This product will be available soon. Send a request for a price and to be notified when it launches.',
       catalogIntro: 'The official catalogue with size tables, dimensions and technical codes. Download it for offline reading or view it here.',
+      labTitle: 'Tested in the factory laboratory',
+      labText: 'From raw material to loading: ring stiffness, impact, oven, OIT and more — so the pipe reaches your project in the best condition.',
+      labLinkLabel: 'Test stages',
     },
   },
 });

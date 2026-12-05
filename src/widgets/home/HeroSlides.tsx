@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import Image from 'next/image';
 import type { HeroSlide } from '@/shared/lib/site-settings';
+import { cn } from '@/shared/lib/utils';
 import { useMessages } from '@/shared/i18n/LocaleProvider';
 import { defineMessages, fill } from '@/shared/i18n/messages';
 
@@ -12,6 +13,8 @@ const messages = defineMessages({
 });
 
 const INTERVAL = 6000;
+/** بیش از این تعداد اسلاید، نقطه‌ها فشرده‌تر می‌شوند تا ردیفشان در عرض موبایل جا شود */
+const COMPACT_DOTS_FROM = 9;
 
 /**
  * پس‌زمینه هرو: یک عکس ثابت یا اسلایدر محو‌شونده.
@@ -32,6 +35,7 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
   const t = useMessages(messages);
 
   const many = slides.length > 1;
+  const compact = slides.length >= COMPACT_DOTS_FROM;
   const go = (i: number) => {
     setActive(i);
     setSeen((s) => Math.max(s, i));
@@ -110,13 +114,17 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
               onBlur={() => setPaused(false)}
               aria-label={fill(t.slide, { n: i + 1, total: slides.length })}
               aria-current={i === active}
-              // ناحیه لمس: ۴۴ پیکسل ارتفاع و دست‌کم ۲۴ عرض (WCAG 2.5.8)؛ نقطه دیده‌شده همان اندازه قبلی است
-              className="group grid place-items-center h-11 min-w-6 px-1"
+              // ناحیه لمس: ۴۴ پیکسل ارتفاع و دست‌کم ۲۴ عرض (WCAG 2.5.8)؛ با اسلایدهای زیاد ۲۰ عرض تا ردیف در موبایل جا شود
+              className={cn('group grid place-items-center h-11', compact ? 'min-w-5' : 'min-w-6 px-1')}
             >
               <span
-                className={`block h-2.5 rounded-full transition-all ${
-                  i === active ? 'w-7 bg-[var(--accent)]' : 'w-2.5 bg-white/50 group-hover:bg-white/80'
-                }`}
+                className={cn(
+                  'block rounded-full transition-all',
+                  compact ? 'h-2' : 'h-2.5',
+                  i === active
+                    ? cn('bg-[var(--accent)]', compact ? 'w-5' : 'w-7')
+                    : cn('bg-white/50 group-hover:bg-white/80', compact ? 'w-2' : 'w-2.5'),
+                )}
               />
             </button>
           ))}

@@ -52,7 +52,10 @@ export default async function MainLayout({
             {/* نوار پیشرفت اسکرول — فقط CSS (globals.css)، تزئینی */}
             <div aria-hidden className="scroll-progress" />
             <SmoothScroll />
-            <div className="flex flex-col min-h-screen">
+            {/* overflow-x-clip: بخشی که با انیمیشن ورود (چرخش سه‌بعدی Reveal) یا بزرگ‌نمایی پهن‌تر از صفحه کشیده می‌شود،
+                در موبایل صفحه را به پهلو نمی‌لغزاند — overflow-x: hidden بدنه این را در مرورگر گوشی جلو نمی‌گرفت.
+                clip برخلاف hidden ظرف اسکرول نمی‌سازد، پس sticky ها کار می‌کنند. */}
+            <div className="flex flex-col min-h-screen overflow-x-clip">
               <Header categories={categories} content={header} />
               <main className="flex-1 pt-[var(--nav-height)]">{children}</main>
               <RouteSkeleton />

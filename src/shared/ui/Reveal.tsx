@@ -6,17 +6,20 @@ import { cn } from '@/shared/lib/utils';
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /**
- * ورود سه‌بعدی «متعادل»: کمی از پایین، با چرخش ملایم حول محور افقی و محوی که صاف می‌شود.
- * MotionConfig سایت reducedMotion="user" دارد؛ با «کاهش حرکت» فقط opacity می‌ماند و چرخش و جابه‌جایی حذف می‌شود.
+ * ورود «متعادل» بخش‌ها: کمی از پایین با محوی که صاف می‌شود.
+ * چرخش سه‌بعدی (rotateX) عمداً این‌جا نیست — فقط روی کارت‌های کوچک RevealItem: روی پوشش بلند یک صفحه (چند هزار پیکسل)
+ * پرسپکتیو لبه پایین را پهن‌تر از صفحه می‌کرد (صفحه موبایل به پهلو می‌لغزید) و لبه بالا را صدها پیکسل پایین می‌برد؛
+ * IntersectionObserver همان جعبه چرخیده را می‌سنجد، پس بخش تا اسکرول کاربر ظاهر نمی‌شد و زیر هدر سفید می‌ماند.
+ * MotionConfig سایت reducedMotion="user" دارد؛ با «کاهش حرکت» فقط opacity می‌ماند.
  */
-const hidden = (offset: { x?: number; y?: number }) => ({ opacity: 0, rotateX: 8, filter: 'blur(6px)', ...offset });
+const hidden = (offset: { x?: number; y?: number }) => ({ opacity: 0, filter: 'blur(6px)', ...offset });
 /**
  * بعد از پایان حرکت، transform و filter کاملاً برداشته می‌شوند: مقدار باقی‌مانده (perspective یا blur(0))
  * عنصر را «ظرف» position:fixed فرزندانش می‌کند و دیالوگ‌های داخل بخش (نمودار قیمت، لایت‌باکس گواهی‌ها)
  * به‌جای کل صفحه در همان بخش محبوس می‌شدند.
  */
 const settle = { transitionEnd: { transform: 'none', filter: 'none' } };
-const shown = { opacity: 1, x: 0, y: 0, rotateX: 0, filter: 'blur(0px)', ...settle };
+const shown = { opacity: 1, x: 0, y: 0, filter: 'blur(0px)', ...settle };
 
 /**
  * ظاهرشدن نرم هنگام اسکرول — همان حرکتی که SectionHeading و کارت‌های محصول از قبل دارند،
@@ -50,7 +53,6 @@ export function Reveal({
       whileInView={shown}
       viewport={{ once: true, margin: '-80px' }}
       transition={{ duration: 0.7, delay, ease: EASE }}
-      style={{ transformPerspective: 1000 }}
     >
       {children}
     </motion.div>

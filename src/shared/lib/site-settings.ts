@@ -197,6 +197,9 @@ export function parseCertificates(raw: string | undefined): Certificate[] {
   }
 }
 
+/** بیشترین تعداد اسلاید هرو — نقطه‌های ناوبری با این تعداد هنوز در عرض موبایل جا می‌شوند */
+export const MAX_HERO_SLIDES = 16;
+
 /** عکس‌های مجاز: آپلودی‌های پنل (/media)، فایل‌های ثابت پروژه (/images) و آدرس https */
 const IMAGE_SRC = /^(\/(?:media|images)\/[\w./-]+|https:\/\/\S+)$/i;
 
@@ -216,7 +219,7 @@ export function parseHeroSlides(raw: string | undefined): HeroSlide[] {
         fit: s?.fit === 'contain' ? ('contain' as const) : ('cover' as const),
       }))
       .filter((s) => IMAGE_SRC.test(s.image))
-      .slice(0, 8);
+      .slice(0, MAX_HERO_SLIDES);
   } catch {
     return [];
   }
