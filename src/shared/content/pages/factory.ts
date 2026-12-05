@@ -218,9 +218,17 @@ export const factoryProcess = defineSection({
   },
 });
 
+/** عکس آزمایشگاه کنترل کیفیت کارخانه (public/images/factory/lab-*.webp، با واترمارک) */
+const lab = (name: string) => `/images/factory/lab-${name}.webp`;
+
+/**
+ * آزمایشگاه کنترل کیفیت: آزمون‌ها به ترتیب مراحل؛ آزمون‌های پشت سر هم با «مرحله» یکسان در سایت زیر یک مرحله می‌آیند.
+ * نام استانداردها از تابلوی هر دستگاه در آزمایشگاه برداشته شده است.
+ */
 export const factoryQuality = defineSection({
   key: 'factory.quality',
-  title: 'کنترل کیفیت',
+  title: 'کنترل کیفیت و آزمایشگاه',
+  description: 'آزمون‌هایی که «مرحله» یکسان دارند و پشت سر هم هستند، در سایت زیر یک مرحله شماره‌دار نمایش داده می‌شوند.',
   fields: {
     eyebrow: { type: 'text', label: 'برچسب کوچک' },
     title: { type: 'text', label: 'عنوان' },
@@ -228,14 +236,22 @@ export const factoryQuality = defineSection({
     note: { type: 'text', label: 'نکته زیر متن', multiline: true },
     buttonLabel: { type: 'text', label: 'متن دکمه' },
     buttonLink: { type: 'link', label: 'لینک دکمه' },
-    tests: {
+    image: { type: 'image', label: 'عکس آزمایشگاه (کنار متن)' },
+    imageAlt: { type: 'text', label: 'متن جایگزین عکس' },
+    testsTitle: { type: 'text', label: 'عنوان مراحل آزمون' },
+    promise: { type: 'text', label: 'جمله پایانی زیر آزمون‌ها', multiline: true },
+    // نام فیلد تازه است: فهرست چهارتایی قدیمی (`tests`، بدون مرحله و عکس) اگر در پنل ذخیره شده باشد، جای این مراحل را نمی‌گیرد
+    labTests: {
       type: 'list',
       label: 'آزمون‌ها',
       itemLabel: 'آزمون',
-      max: 12,
+      max: 16,
       fields: {
+        stage: { type: 'text', label: 'مرحله', hint: 'آزمون‌های پشت سر هم با مرحله یکسان کنار هم می‌آیند.' },
         title: { type: 'text', label: 'عنوان' },
+        standard: { type: 'text', label: 'استاندارد (اختیاری)' },
         text: { type: 'text', label: 'متن', multiline: true },
+        image: { type: 'image', label: 'عکس (اختیاری)' },
       },
     },
   },
@@ -247,11 +263,21 @@ export const factoryQuality = defineSection({
       note: 'نکته کلاس SN: عدد ۱۶ و ۳۱٫۵ کیلونیوتن بر مترمربع که در بعضی اسناد آمده، همان SN4 و SN8 است که با روش DIN 16961-2 اندازه‌گیری شده؛ روش ISO 9969 همین کلاس‌ها را ۴ و ۸ گزارش می‌کند.',
       buttonLabel: 'مدارک و تأییدیه‌های فنی',
       buttonLink: '/certificates',
-      tests: [
-        { id: 'ring-stiffness', title: 'سختی حلقوی (SN)', text: 'تعیین کلاس SN4 یا SN8 طبق ISO 9969 — مهم‌ترین عدد برای انتخاب لوله بر اساس عمق دفن و بار ترافیکی.' },
-        { id: 'flexibility', title: 'انعطاف‌پذیری حلقوی', text: 'لوله تا ۳۰٪ قطر فشرده می‌شود و نباید ترک، جداشدگی لایه‌ها یا تغییر شکل دائمی نشان دهد.' },
-        { id: 'impact', title: 'مقاومت ضربه', text: 'آزمون ضربه وزنه سقوطی برای اطمینان از سلامت لوله در حمل، تخلیه و کارگذاری.' },
-        { id: 'dimensions', title: 'ابعاد و ضخامت جداره', text: 'کنترل قطر داخلی و خارجی، ضخامت لایه داخلی و ارتفاع پروفیل در برابر جدول ابعاد کارخانه.' },
+      image: lab('entrance'),
+      imageAlt: 'ورودی آزمایشگاه کنترل کیفیت کارخانه قدیر لوله پاسارگاد',
+      testsTitle: 'لوله از مواد اولیه تا بارگیری از این آزمون‌ها می‌گذرد',
+      promise: 'لوله‌ها در همین مراحل آزمایش می‌شوند تا محصولی که به پروژه شما می‌رسد، با بهترین کیفیت و مطابق مشخصات فنی ارسال شود.',
+      labTests: [
+        { id: 'mfr', stage: 'کنترل مواد اولیه', title: 'نرخ جریان مذاب (MFR)', standard: 'INSO 6980-1', text: 'روانی مذاب گرانول پلی اتیلن قبل از تولید سنجیده می‌شود تا مواد با گرید لوله هم‌خوان باشد و جداره در اکستروژن یکنواخت شکل بگیرد.', image: lab('mfr') },
+        { id: 'density', stage: 'کنترل مواد اولیه', title: 'چگالی', standard: 'INSO 7090-1', text: 'چگالی نشان می‌دهد مواد واقعاً پلی اتیلن سنگین (HDPE) است و با مواد بازیافتی یا پرکننده مخلوط نشده.', image: lab('density') },
+        { id: 'carbon-black', stage: 'کنترل مواد اولیه', title: 'مقدار دوده', standard: '', text: 'درصد دوده جداره بیرونی کنترل می‌شود؛ دوده کافی لوله را هنگام انبارداری و اجرا در برابر نور خورشید (UV) محافظت می‌کند.', image: lab('carbon-black') },
+        { id: 'dispersion', stage: 'کنترل مواد اولیه', title: 'پراکنش دوده و رنگدانه', standard: 'INSO 20059', text: 'زیر میکروسکوپ بررسی می‌شود که دوده و رنگدانه یکنواخت پخش شده باشد؛ تجمع دوده نقطه ضعف و محل شروع ترک در جداره است.', image: lab('dispersion') },
+        { id: 'oit', stage: 'کنترل مواد اولیه', title: 'زمان القای اکسایش (OIT)', standard: 'INSO 7186-6', text: 'با دستگاه DSC سنجیده می‌شود مواد چقدر در برابر اکسید شدن و پیرشدگی پایدار است؛ نشانه عمر طولانی لوله زیر خاک.', image: lab('oit') },
+        { id: 'ring-stiffness', stage: 'آزمون لوله تولیدشده', title: 'سختی و انعطاف‌پذیری حلقوی', standard: 'ISO 9969 · EN 1446', text: 'تعیین کلاس SN4 یا SN8 — مهم‌ترین عدد برای انتخاب لوله بر اساس عمق دفن و بار ترافیکی. لوله تا ۳۰٪ قطر هم فشرده می‌شود و نباید ترک، جداشدگی لایه‌ها یا تغییر شکل دائمی نشان دهد.', image: lab('ring-stiffness') },
+        { id: 'impact', stage: 'آزمون لوله تولیدشده', title: 'مقاومت ضربه (وزنه سقوطی)', standard: 'EN 744 · ISO 3127', text: 'وزنه از ارتفاع مشخص روی لوله رها می‌شود تا سلامت لوله در حمل، تخلیه و کارگذاری تضمین شود.', image: lab('impact') },
+        { id: 'tensile', stage: 'آزمون لوله تولیدشده', title: 'استحکام کششی', standard: '', text: 'نمونه‌های جداره در دستگاه کشش یونیورسال کشیده می‌شوند تا استحکام و کشسانی مواد لوله تأیید شود.', image: lab('tensile') },
+        { id: 'oven', stage: 'آزمون لوله تولیدشده', title: 'آزمون آون و برگشت طولی', standard: 'ISO 12091 · INSO 17614', text: 'نمونه لوله در آون با دمای بالا نگه داشته می‌شود و نباید ترک، تاول یا جداشدگی دو جداره نشان دهد. تغییر طولش هم اندازه‌گیری می‌شود؛ برگشت کم یعنی لوله بعد از اجرا جمع نمی‌شود.', image: lab('oven') },
+        { id: 'dimensions', stage: 'ابعاد و ارسال', title: 'ابعاد، ضخامت و آماده‌سازی ارسال', standard: '', text: 'قطر داخلی و خارجی، ضخامت لایه داخلی و ارتفاع پروفیل با جدول ابعاد کارخانه کنترل می‌شود و لوله تأییدشده به انبار و بارگیری می‌رود.', image: lab('dispatch') },
       ],
     },
     en: {
@@ -260,11 +286,20 @@ export const factoryQuality = defineSection({
       text: 'Structured-wall polyethylene pipes fall under the mandatory Iranian national standard ISIRI 9116-3. Production samples are tested in the factory laboratory, and in addition to its licence to use the standard mark, the factory holds ISO 9001:2015 quality management certification.',
       note: 'A note on SN classes: the 16 and 31.5 kN/m² figures found in some documents are the same SN4 and SN8 classes measured by the DIN 16961-2 method; the ISO 9969 method reports these classes as 4 and 8.',
       buttonLabel: 'Certificates and technical approvals',
-      tests: [
-        { id: 'ring-stiffness', title: 'Ring stiffness (SN)', text: 'Determines the SN4 or SN8 class per ISO 9969 — the key figure for choosing a pipe for its burial depth and traffic load.' },
-        { id: 'flexibility', title: 'Ring flexibility', text: 'The pipe is compressed by up to 30% of its diameter and must show no cracking, layer separation or permanent deformation.' },
-        { id: 'impact', title: 'Impact resistance', text: 'Falling-weight impact test to make sure the pipe survives transport, unloading and installation intact.' },
-        { id: 'dimensions', title: 'Dimensions and wall thickness', text: 'Checks of inner and outer diameter, inner-layer thickness and profile height against the factory’s dimension table.' },
+      imageAlt: 'Entrance to the Ghadir Louleh Pasargad quality-control laboratory',
+      testsTitle: 'From raw material to loading, every pipe goes through these tests',
+      promise: 'Pipes are tested at each of these stages so that what reaches your project is shipped in the best condition and true to its technical specifications.',
+      labTests: [
+        { id: 'mfr', stage: 'Raw material control', title: 'Melt flow rate (MFR)', standard: 'INSO 6980-1', text: 'The melt flow of the polyethylene granules is measured before production, so the material matches the pipe grade and the wall forms evenly during extrusion.' },
+        { id: 'density', stage: 'Raw material control', title: 'Density', standard: 'INSO 7090-1', text: 'Density confirms the material really is high-density polyethylene (HDPE) and has not been mixed with recycled material or fillers.' },
+        { id: 'carbon-black', stage: 'Raw material control', title: 'Carbon black content', standard: '', text: 'The carbon black content of the outer wall is checked; enough carbon black protects the pipe from sunlight (UV) during storage and installation.' },
+        { id: 'dispersion', stage: 'Raw material control', title: 'Carbon black and pigment dispersion', standard: 'INSO 20059', text: 'A microscope check confirms carbon black and pigment are evenly dispersed; agglomerates are weak points where cracks start in the wall.' },
+        { id: 'oit', stage: 'Raw material control', title: 'Oxidation induction time (OIT)', standard: 'INSO 7186-6', text: 'A DSC instrument measures how well the material resists oxidation and ageing — a sign of a long service life underground.' },
+        { id: 'ring-stiffness', stage: 'Tests on the finished pipe', title: 'Ring stiffness and flexibility', standard: 'ISO 9969 · EN 1446', text: 'Determines the SN4 or SN8 class — the key figure for choosing a pipe for its burial depth and traffic load. The pipe is also compressed by up to 30% of its diameter and must show no cracking, layer separation or permanent deformation.' },
+        { id: 'impact', stage: 'Tests on the finished pipe', title: 'Impact resistance (falling weight)', standard: 'EN 744 · ISO 3127', text: 'A weight is dropped onto the pipe from a set height to make sure it survives transport, unloading and installation intact.' },
+        { id: 'tensile', stage: 'Tests on the finished pipe', title: 'Tensile strength', standard: '', text: 'Wall samples are pulled in a universal tensile tester to confirm the strength and elongation of the pipe material.' },
+        { id: 'oven', stage: 'Tests on the finished pipe', title: 'Oven test and longitudinal reversion', standard: 'ISO 12091 · INSO 17614', text: 'A pipe sample is held in an oven at high temperature and must show no cracks, blisters or separation of the two walls. Its change in length is measured too; low reversion means the pipe does not shrink after installation.' },
+        { id: 'dimensions', stage: 'Dimensions and dispatch', title: 'Dimensions, wall thickness and dispatch', standard: '', text: 'Inner and outer diameter, inner-layer thickness and profile height are checked against the factory dimension table, and approved pipes move on to storage and loading.' },
       ],
     },
   },

@@ -162,7 +162,7 @@ function ConsultSheet({ open, product, onClose }: { open: boolean; product: stri
             <div className="flex items-start justify-between gap-4 px-6 pt-5">
               <div className="flex items-center gap-3">
                 <Image
-                  src="/images/site/sales-expert-avatar.webp"
+                  src="/images/site/sales-expert-pipe-avatar.webp"
                   alt={salesExpertName}
                   width={48}
                   height={48}

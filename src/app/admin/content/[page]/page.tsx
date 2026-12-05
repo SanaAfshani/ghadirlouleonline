@@ -71,7 +71,10 @@ export default function AdminContentEditPage({ params }: { params: Promise<{ pag
         <IconTile icon={FileText} />
         <div>
           <h1 className="text-2xl font-bold text-[var(--foreground)]">{page.title}</h1>
-          <p className="text-[var(--muted-foreground)] text-sm">هر بخش جدا ذخیره می‌شود و بلافاصله در سایت اعمال می‌شود.</p>
+          <p className="text-[var(--muted-foreground)] text-sm leading-6">
+            دکمه «نمایش در سایت» هر بخش، صفحه را باز می‌کند و همان بخش را با کادر رنگی نشان می‌دهد. هر
+            بخش جدا ذخیره می‌شود و بلافاصله در سایت اعمال می‌شود.
+          </p>
         </div>
         {page.path && (
           <div className="ms-auto flex gap-2">
@@ -86,10 +89,11 @@ export default function AdminContentEditPage({ params }: { params: Promise<{ pag
       </div>
 
       <div className="space-y-3">
-        {page.sections.map((section) => (
+        {page.sections.map((section, index) => (
           <SectionEditor
             key={section.key}
             summary={section}
+            index={index}
             open={openKey === section.key}
             onToggle={() => setOpenKey((k) => (k === section.key ? null : section.key))}
             onDirtyChange={onDirtyChange}

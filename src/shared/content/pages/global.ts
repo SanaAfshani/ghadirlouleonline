@@ -7,6 +7,7 @@ import { defineSection, type ContentPage } from '../types';
 export const globalHeader = defineSection({
   key: 'global.header',
   title: 'هدر و منو',
+  preview: '/',
   fields: {
     shippingNote: { type: 'text', label: 'متن نوار بالای هدر (کنار نماینده انحصاری)' },
     consultLabel: { type: 'text', label: 'دکمه مشاوره هدر' },
@@ -107,6 +108,7 @@ export const globalHeader = defineSection({
 export const globalFooter = defineSection({
   key: 'global.footer',
   title: 'فوتر',
+  preview: '/',
   fields: {
     manufacturerSiteLabel: { type: 'text', label: 'برچسب لینک سایت رسمی کارخانه' },
     categoriesTitle: { type: 'text', label: 'عنوان ستون دسته‌بندی‌ها' },

@@ -7,6 +7,7 @@ const PLACEHOLDER_HINT = '{names} = نام دسته‌های تابلوی قیم
 export const pricesSeo = defineSection({
   key: 'prices.seo',
   title: 'عنوان و توضیحات گوگل',
+  preview: false,
   description: `عنوان تب مرورگر و نتیجه گوگل (حدود ۶۰ نویسه؛ نام سایت خودکار به انتهایش اضافه می‌شود) و توضیح زیر آن (حدود ۱۵۵ نویسه). ${PLACEHOLDER_HINT}`,
   fields: {
     metaTitle: { type: 'text', label: 'عنوان صفحه (title)', hint: PLACEHOLDER_HINT },

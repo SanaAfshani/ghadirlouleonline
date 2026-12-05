@@ -7,6 +7,7 @@ import { resolveLocale } from '@/shared/i18n/server';
 import { LocaleProvider } from '@/shared/i18n/LocaleProvider';
 import { RootDocument } from '@/shared/ui/RootDocument';
 import { iconMetadata } from '@/shared/lib/site-icon';
+import { SectionLocator } from '@/shared/ui/SectionLocator';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -64,7 +65,10 @@ export default async function LocaleLayout({ children, params }: Props & { child
   const locale = await resolveLocale(params);
   return (
     <RootDocument lang={locale} dir={localeDir[locale]}>
-      <LocaleProvider locale={locale}>{children}</LocaleProvider>
+      <LocaleProvider locale={locale}>
+        {children}
+        <SectionLocator />
+      </LocaleProvider>
     </RootDocument>
   );
 }

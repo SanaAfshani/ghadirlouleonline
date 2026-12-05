@@ -30,10 +30,20 @@ export type LocalizedValue<S extends Fields> = {
     : string;
 };
 
+/**
+ * کجای سایت دیده می‌شود (دکمه «نمایش در سایت» پنل): پیش‌فرض مسیر صفحه؛ مسیر دیگر برای بخشی که در صفحه دیگری است،
+ * ANY_PRODUCT_PATH برای صفحه محصول، و false برای بخشی که در خود صفحه نیست (عنوان و توضیحات گوگل)
+ */
+export type SectionPreview = string | false;
+
+/** «یکی از صفحه‌های محصول» — API پنل آن را با آدرس یک محصول منتشرشده عوض می‌کند */
+export const ANY_PRODUCT_PATH = '/products/*';
+
 export type SectionDef<S extends Fields = Fields> = {
   key: string;
   title: string;
   description?: string;
+  preview?: SectionPreview;
   fields: S;
   defaults: { fa: SectionValue<S>; en: LocalizedValue<S> };
 };
@@ -47,6 +57,7 @@ export type AnySection = {
   key: string;
   title: string;
   description?: string;
+  preview?: SectionPreview;
   fields: Fields;
   defaults: { fa: Record<string, unknown>; en: Record<string, unknown> };
 };

@@ -407,7 +407,7 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
             {/* کارشناس فروش — موبایل (در دسکتاپ سایدبار همین کار را می‌کند) */}
             <div className="lg:hidden mt-4 flex items-center gap-3 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-3">
               <span className="relative shrink-0">
-                <Image src="/images/site/sales-expert-avatar.webp" alt={salesExpertName} width={56} height={56} className="w-14 h-14 rounded-2xl object-cover ring-2 ring-[var(--accent)]" />
+                <Image src="/images/site/sales-expert-pipe-avatar.webp" alt={salesExpertName} width={56} height={56} className="w-14 h-14 rounded-2xl object-cover ring-2 ring-[var(--accent)]" />
                 <span className="live-dot absolute -bottom-0.5 -end-0.5 ring-2 ring-[var(--card)]" />
               </span>
               <div className="min-w-0 flex-1">
@@ -616,7 +616,7 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
             {/* عکس کارشناس فروش */}
             <div className="group relative aspect-[4/3.4] overflow-hidden">
               <Image
-                src="/images/site/sales-expert-wm.webp"
+                src="/images/site/sales-expert-pipe-wm.webp"
                 alt={fill(t.expertAlt, { name: salesExpertName, role: salesExpertRole })}
                 fill
                 sizes="320px"

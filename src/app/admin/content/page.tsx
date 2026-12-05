@@ -68,6 +68,7 @@ export default function AdminContentPage() {
             >
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-[var(--foreground)]">{page.title}</p>
+                <p dir="ltr" className="mt-0.5 text-xs text-[var(--muted-foreground)] text-end">{page.path ?? 'همه صفحه‌ها'}</p>
                 <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                   {faDigits(page.sections.length)} بخش
                   {page.updatedAt && ` · آخرین ویرایش ${formatDate(page.updatedAt)}`}

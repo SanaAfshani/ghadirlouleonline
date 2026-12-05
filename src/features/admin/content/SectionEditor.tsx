@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ChevronDown, Languages, Loader2, RotateCcw, Save, Sparkles } from 'lucide-react';
+import { ChevronDown, Languages, Loader2, MapPin, RotateCcw, Save, Sparkles } from 'lucide-react';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { cn, faDigits } from '@/shared/lib/utils';
@@ -21,7 +21,16 @@ type Payload = {
   untranslated: number;
 };
 
-export type SectionSummary = { key: string; title: string; customized: boolean; untranslated: number; updatedAt: string | null };
+export type SectionSummary = {
+  key: string;
+  title: string;
+  description: string | null;
+  /** لینک «نمایش این بخش در سایت» هر زبان؛ null برای بخشی که در صفحه دیده نمی‌شود (عنوان گوگل) */
+  preview: Record<Locale, string> | null;
+  customized: boolean;
+  untranslated: number;
+  updatedAt: string | null;
+};
 
 const LOCALE_TABS: { locale: Locale; label: string }[] = [
   { locale: 'fa', label: 'فارسی' },
@@ -34,12 +43,15 @@ const LOCALE_TABS: { locale: Locale; label: string }[] = [
  */
 export function SectionEditor({
   summary,
+  index,
   open,
   onToggle,
   onDirtyChange,
   onSaved,
 }: {
   summary: SectionSummary;
+  /** شماره بخش در فهرست صفحه */
+  index: number;
   open: boolean;
   onToggle: () => void;
   onDirtyChange: (key: string, dirty: boolean) => void;
@@ -139,17 +151,39 @@ export function SectionEditor({
 
   return (
     <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl">
-      <button type="button" onClick={onToggle} className="w-full flex items-center gap-3 p-4 sm:p-5 text-start">
-        <span className="font-bold text-[var(--foreground)]">{summary.title}</span>
-        {summary.customized && <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--accent)]/15 text-[var(--accent-text)]">ویرایش‌شده</span>}
-        {untranslated > 0 && (
-          <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400">
-            {faDigits(untranslated)} متن بدون ترجمه
+      <div className="flex items-center gap-2 pe-3 sm:pe-4">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="min-w-0 flex-1 flex items-center gap-3 p-4 sm:p-5 text-start">
+          <span className="w-7 h-7 rounded-lg bg-[var(--muted)] text-xs font-black grid place-items-center shrink-0">
+            {faDigits(index + 1)}
           </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-[var(--foreground)]">{summary.title}</span>
+              {summary.customized && <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--accent)]/15 text-[var(--accent-text)]">ویرایش‌شده</span>}
+              {untranslated > 0 && (
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                  {faDigits(untranslated)} متن بدون ترجمه
+                </span>
+              )}
+              {dirty && <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-400">ذخیره‌نشده</span>}
+            </span>
+            {summary.description && <span className={cn('mt-1 block text-xs leading-6 text-[var(--muted-foreground)]', !open && 'line-clamp-1')}>{summary.description}</span>}
+          </span>
+          <ChevronDown className={cn('w-4 h-4 shrink-0 transition-transform text-[var(--muted-foreground)]', open && 'rotate-180')} />
+        </button>
+        {summary.preview && (
+          <a
+            href={summary.preview.fa}
+            target="_blank"
+            rel="noreferrer"
+            title="صفحه را باز می‌کند و همین بخش را با کادر رنگی نشان می‌دهد"
+            className="h-9 px-3 rounded-xl border border-[var(--border)] text-xs font-bold flex items-center gap-1.5 shrink-0 hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+          >
+            <MapPin className="w-4 h-4" />
+            <span className="hidden sm:inline">نمایش در سایت</span>
+          </a>
         )}
-        {dirty && <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-400">ذخیره‌نشده</span>}
-        <ChevronDown className={cn('w-4 h-4 ms-auto shrink-0 transition-transform text-[var(--muted-foreground)]', open && 'rotate-180')} />
-      </button>
+      </div>
 
       {open && (
         <div className="border-t border-[var(--border)] p-4 sm:p-5 space-y-5">
@@ -160,8 +194,6 @@ export function SectionEditor({
             </div>
           ) : (
             <>
-              {payload.description && <p className="text-sm text-[var(--muted-foreground)] leading-6">{payload.description}</p>}
-
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex p-1 rounded-xl bg-[var(--muted)]" role="tablist">
                   {LOCALE_TABS.map((t) => (
@@ -191,6 +223,11 @@ export function SectionEditor({
                     {busy === 'translate' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                     ترجمه خودکار متن‌های خالی
                   </button>
+                )}
+                {locale === 'en' && summary.preview && (
+                  <a href={summary.preview.en} target="_blank" rel="noreferrer" className="h-10 px-4 rounded-xl border border-[var(--border)] text-sm font-bold flex items-center gap-1.5 hover:border-[var(--accent)]">
+                    <MapPin className="w-4 h-4" /> نمایش در سایت انگلیسی
+                  </a>
                 )}
               </div>
 

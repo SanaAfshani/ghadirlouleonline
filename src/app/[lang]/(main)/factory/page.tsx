@@ -33,6 +33,7 @@ import {
 } from '@/shared/content/pages/factory';
 import { videoSeconds } from '@/shared/config/factory-media';
 import { FactoryGallery, FactoryVideos } from '@/features/factory/FactoryMedia';
+import { LabTests } from '@/features/factory/LabTests';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -81,7 +82,7 @@ function SectionTitle({ id, eyebrow, title }: { id: string; eyebrow: string; tit
   return (
     <>
       <span className="eyebrow">{eyebrow}</span>
-      <h2 id={id} className="mt-2 text-xl sm:text-2xl lg:text-[1.75rem] font-black leading-snug">{title}</h2>
+      <h2 id={id} className="mt-2 text-xl sm:text-2xl lg:text-[1.75rem] font-black leading-snug"><LtrCodes text={title} /></h2>
     </>
   );
 }
@@ -252,31 +253,31 @@ export default async function FactoryPage({ params }: Props) {
       </section>
 
       <section id="quality" className="section-padding-sm scroll-mt-32" aria-labelledby="quality-title">
-        <div className="container-main grid gap-8 lg:grid-cols-[1fr_1.2fr] items-start">
-          <div>
-            <SectionTitle id="quality-title" eyebrow={quality.eyebrow} title={quality.title} />
-            <p className={`mt-4 ${prose}`}>
-              <LtrCodes text={quality.text} />
-            </p>
-            {quality.note && (
-              <p className={`mt-3 ${prose}`}>
-                <LtrCodes text={quality.note} />
+        <div className="container-main">
+          <div className={`grid gap-8 items-center ${quality.image ? 'lg:grid-cols-[1fr_1.1fr]' : ''}`}>
+            <div>
+              <SectionTitle id="quality-title" eyebrow={quality.eyebrow} title={quality.title} />
+              <p className={`mt-4 ${prose}`}>
+                <LtrCodes text={quality.text} />
               </p>
-            )}
-            {quality.buttonLink && (
-              <Link href={quality.buttonLink} className="mt-5 inline-flex items-center gap-2 h-11 px-5 rounded-[var(--radius-control)] border border-[var(--border)] text-sm font-bold hover:border-[var(--accent)]">
-                <BadgeCheck className="w-4 h-4 text-[var(--accent-text)]" />{quality.buttonLabel}<ChevronLeft className="w-4 h-4 ltr:rotate-180" />
-              </Link>
+              {quality.note && (
+                <p className={`mt-3 ${prose}`}>
+                  <LtrCodes text={quality.note} />
+                </p>
+              )}
+              {quality.buttonLink && (
+                <Link href={quality.buttonLink} className="mt-5 inline-flex items-center gap-2 h-11 px-5 rounded-[var(--radius-control)] border border-[var(--border)] text-sm font-bold hover:border-[var(--accent)]">
+                  <BadgeCheck className="w-4 h-4 text-[var(--accent-text)]" />{quality.buttonLabel}<ChevronLeft className="w-4 h-4 ltr:rotate-180" />
+                </Link>
+              )}
+            </div>
+            {quality.image && (
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-panel)] bg-[var(--muted)]">
+                <Image src={quality.image} alt={quality.imageAlt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+              </div>
             )}
           </div>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {quality.tests.map((test) => (
-              <li key={test.id} className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--card)] p-5">
-                <h3 className="font-black text-sm flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-emerald-600" />{test.title}</h3>
-                <p className="mt-1.5 text-sm leading-7 text-[var(--muted-foreground)] num"><LtrCodes text={test.text} /></p>
-              </li>
-            ))}
-          </ul>
+          <LabTests title={quality.testsTitle} promise={quality.promise} tests={quality.labTests} name={quality.title} />
         </div>
       </section>
 

@@ -1,4 +1,4 @@
-import { defineSection, type ContentPage } from '../types';
+import { ANY_PRODUCT_PATH, defineSection, type ContentPage } from '../types';
 import { seoSection } from '../seo-section';
 
 export const productsSeo = seoSection('products.seo', {
@@ -37,6 +37,7 @@ export const productsHero = defineSection({
 export const productDetailCopy = defineSection({
   key: 'products.detail',
   title: 'متن‌های صفحه هر محصول',
+  preview: ANY_PRODUCT_PATH,
   description: 'متن‌های ثابتی که در صفحه همه محصولات تکرار می‌شوند (کارت کارشناس فروش، قیمت و کاتالوگ).',
   fields: {
     salesPrompt: { type: 'text', label: 'دعوت به تماس در کارت کارشناس فروش' },
@@ -69,6 +70,7 @@ export const productDetailCopy = defineSection({
 export const productSnNote = defineSection({
   key: 'products.sn-note',
   title: 'توضیح کلاس SN زیر جدول قیمت',
+  preview: ANY_PRODUCT_PATH,
   description: 'زیر جدول قیمت محصولاتی که در ردیف‌ها «کیلونیوتن» دارند نمایش داده می‌شود.',
   fields: {
     text: { type: 'text', label: 'متن توضیح', multiline: true },
