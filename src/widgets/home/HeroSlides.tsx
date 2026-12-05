@@ -32,7 +32,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * (متن جایگزین همان اسلاید) و دکمه قبلی/بعدی است؛ در گوشی کشیدن انگشت روی هرو هم اسلاید را عوض می‌کند.
  * با «کاهش حرکت» نوار پر نمی‌شود و اسلاید خودکار عوض نمی‌شود؛ دکمه‌ها کار می‌کنند.
  */
-export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
+export function HeroSlides({ slides, blurs = {} }: { slides: HeroSlide[]; blurs?: Record<string, string> }) {
   const [active, setActive] = useState(0);
   /**
    * بالاترین اسلایدی که تا حالا نشان داده شده. عکس‌های بعد از آن اصلاً رندر نمی‌شوند، پس سرِ
@@ -118,6 +118,7 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
               alt={slide.alt}
               fill
               {...priority}
+              {...(blurs[slide.image] && { placeholder: 'blur' as const, blurDataURL: blurs[slide.image] })}
               quality={95}
               sizes="100vw"
               style={slide.fit === 'contain' ? undefined : { objectPosition: `${slide.focusX}% ${slide.focusY}%` }}

@@ -25,6 +25,7 @@ import { localeAlternates, resolveLocale } from '@/shared/i18n/server';
 import { getSection } from '@/shared/content/server';
 import { homeBlog, homeFactory, homeHero, homePrices, homeProductLines, homeSeo, homeServices } from '@/shared/content/pages/home';
 import { ogImage } from '@/shared/lib/og-image';
+import { blurDataUrls } from '@/shared/lib/image-blur';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -63,13 +64,15 @@ export default async function HomePage({ params }: Props) {
     getSection(homeFactory, locale),
   ]);
   const settings = mergeSiteSettings(rawSettings, locale);
+  // پیش‌نمایش محو عکس‌های اسلایدر داخل HTML — هرو تا رسیدن عکس اصلی تیره و خالی نمی‌ماند
+  const heroBlurs = await blurDataUrls(settings.heroSlides.map((slide) => slide.image));
 
   return (
     <>
       <JsonLd data={organizationSchema(settings)} />
       <JsonLd data={localBusinessSchema(settings)} />
       <JsonLd data={websiteSchema(settings)} />
-      <HeroSection categories={categories} board={board} content={hero} />
+      <HeroSection categories={categories} board={board} content={hero} blurs={heroBlurs} />
       {/* قیمت‌ها بدون انیمیشن ورود (محوشدن) — همیشه واضح */}
       <LatestPrices board={board} content={prices} />
       <ProductLinesSection categories={categories} content={productLines} locale={locale} />

@@ -26,7 +26,18 @@ const HIGHLIGHT_ICONS: Record<string, LucideIcon> = { warehouse: Factory, direct
  * بخش اول صفحه بدون انیمیشن ورود: قبلاً متن، جستجو و تابلوی قیمت با opacity صفر رندر می‌شدند و تا اجرای
  * جاوااسکریپت دیده نمی‌شدند — روی موبایل با اینترنت کند چند ثانیه صفحه خالی (Speed Index و LCP بد).
  */
-export function HeroSection({ categories, board, content }: { categories: NavCategory[]; board: PriceBoard; content: ContentOf<typeof homeHero> }) {
+export function HeroSection({
+  categories,
+  board,
+  content,
+  blurs,
+}: {
+  categories: NavCategory[];
+  board: PriceBoard;
+  content: ContentOf<typeof homeHero>;
+  /** پیش‌نمایش محو هر عکس اسلایدر (آدرس ← data URL) — shared/lib/image-blur */
+  blurs: Record<string, string>;
+}) {
   const { heroTitle, heroSubtitle, heroSlides, legalName } = useSiteSettings();
   const { open } = useConsult();
   const router = useLocalizedRouter();
@@ -45,7 +56,7 @@ export function HeroSection({ categories, board, content }: { categories: NavCat
         قاب است، پس هیچ ترکیب‌سازی روی عکس انجام نمی‌شود. نقطه کانونی هر عکس جدا ذخیره می‌شود چون
         قاب هرو در هر عرضی جور دیگری بریده می‌شود. تا وقتی چیزی تنظیم نشده، همان عکس ثابت فعلی می‌ماند.
       */}
-      <HeroSlides slides={heroSlides} />
+      <HeroSlides slides={heroSlides} blurs={blurs} />
       {/* پوشش فقط پشت متن: موبایل یکنواخت (متن کل عرض را می‌گیرد)، دسکتاپ از سمت متن (شروع خط) تیره به سمت دیگر تقریباً شفاف */}
       <div className="absolute inset-0 -z-10 max-lg:bg-[rgba(15,23,42,0.5)] lg:ltr:bg-[linear-gradient(90deg,rgba(15,23,42,0.84)_0%,rgba(15,23,42,0.7)_35%,rgba(15,23,42,0.45)_58%,rgba(15,23,42,0.15)_80%,rgba(15,23,42,0.05)_100%)] lg:rtl:bg-[linear-gradient(270deg,rgba(15,23,42,0.84)_0%,rgba(15,23,42,0.7)_35%,rgba(15,23,42,0.45)_58%,rgba(15,23,42,0.15)_80%,rgba(15,23,42,0.05)_100%)]" />
       <div className="absolute inset-x-0 bottom-0 h-28 -z-10 bg-gradient-to-t from-[var(--ink)]/80 to-transparent" />
