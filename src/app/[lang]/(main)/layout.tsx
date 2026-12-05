@@ -13,7 +13,6 @@ import { ImageGuard } from '@/shared/ui/ImageGuard';
 import { resolveLocale } from '@/shared/i18n/server';
 import { getSection } from '@/shared/content/server';
 import { globalFooter, globalHeader } from '@/shared/content/pages/global';
-import { SmoothScroll } from '@/shared/ui/SmoothScroll';
 
 /**
  * این لایه عمداً force-dynamic ندارد.
@@ -51,7 +50,6 @@ export default async function MainLayout({
           <QuoteCartProvider>
             {/* نوار پیشرفت اسکرول — فقط CSS (globals.css)، تزئینی */}
             <div aria-hidden className="scroll-progress" />
-            <SmoothScroll />
             {/* overflow-x-clip: بخشی که با انیمیشن ورود (چرخش سه‌بعدی Reveal) یا بزرگ‌نمایی پهن‌تر از صفحه کشیده می‌شود،
                 در موبایل صفحه را به پهلو نمی‌لغزاند — overflow-x: hidden بدنه این را در مرورگر گوشی جلو نمی‌گرفت.
                 clip برخلاف hidden ظرف اسکرول نمی‌سازد، پس sticky ها کار می‌کنند. */}

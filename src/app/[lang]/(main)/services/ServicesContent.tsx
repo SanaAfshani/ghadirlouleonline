@@ -14,7 +14,6 @@ import { defineMessages, fill } from '@/shared/i18n/messages';
 import { digits } from '@/shared/i18n/format';
 import type { ContentOf } from '@/shared/content/types';
 import type { servicesCta, servicesFactory, servicesHero, servicesList } from '@/shared/content/pages/services';
-import { StackedSections } from '@/shared/ui/StackedSections';
 
 const SERVICE_ICONS = [Headphones, Wrench, FileText, Shield];
 
@@ -40,7 +39,7 @@ export function ServicesContent({ hero, list, factory, cta }: Props) {
   const t = useMessages(messages);
 
   return (
-    <StackedSections>
+    <>
       <PageHero label={hero.label} title={hero.title} description={hero.description} />
 
       <section className="section-padding">
@@ -141,6 +140,6 @@ export function ServicesContent({ hero, list, factory, cta }: Props) {
           </div>
         </div>
       </section>
-    </StackedSections>
+    </>
   );
 }

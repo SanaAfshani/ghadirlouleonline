@@ -25,7 +25,6 @@ import { localeAlternates, resolveLocale } from '@/shared/i18n/server';
 import { getSection } from '@/shared/content/server';
 import { homeBlog, homeFactory, homeHero, homePrices, homeProductLines, homeSeo, homeServices } from '@/shared/content/pages/home';
 import { ogImage } from '@/shared/lib/og-image';
-import { StackedSections } from '@/shared/ui/StackedSections';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -70,21 +69,12 @@ export default async function HomePage({ params }: Props) {
       <JsonLd data={organizationSchema(settings)} />
       <JsonLd data={localBusinessSchema(settings)} />
       <JsonLd data={websiteSchema(settings)} />
-      {/*
-        فقط دو جای صفحه کارتی روی هم می‌آیند (StackedSections) — جایی که لحظه دیدنی می‌سازد:
-        قیمت روز روی هرو، و خدمات روی خطوط محصول. بخش‌های متنی و فهرستی (مجله، کارخانه، متن سئو) عادی اسکرول
-        می‌شوند تا خواندنشان راحت باشد؛ آن‌ها فقط با Reveal محو و وارد می‌شوند.
-      */}
-      <StackedSections>
-        <HeroSection categories={categories} board={board} content={hero} />
-        {/* قیمت‌ها بدون انیمیشن ورود (محوشدن) — همیشه واضح */}
-        <LatestPrices board={board} content={prices} />
-      </StackedSections>
-      <StackedSections>
-        <ProductLinesSection categories={categories} content={productLines} locale={locale} />
-        {/* خدمات انیمیشن ورود خودش را دارد، پس Reveal نمی‌گیرد */}
-        <ServicesSection content={services} />
-      </StackedSections>
+      <HeroSection categories={categories} board={board} content={hero} />
+      {/* قیمت‌ها بدون انیمیشن ورود (محوشدن) — همیشه واضح */}
+      <LatestPrices board={board} content={prices} />
+      <ProductLinesSection categories={categories} content={productLines} locale={locale} />
+      {/* خدمات انیمیشن ورود خودش را دارد، پس Reveal نمی‌گیرد */}
+      <ServicesSection content={services} />
       <Reveal>
         <BlogPreview posts={posts.map((post) => localizeRecord(post, locale, 'title'))} content={blog} locale={locale} />
       </Reveal>

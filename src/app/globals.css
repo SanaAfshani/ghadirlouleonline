@@ -1070,29 +1070,6 @@ html[dir='rtl'] :is(input, textarea, select)[dir='ltr']:not(.text-left) {
 @keyframes beam-spin { to { --beam-angle: 360deg; } }
 
 /*
-  بخش‌هایی که با اسکرول روی هم می‌آیند (StackedSections): هر بخش sticky است (top را کامپوننت حساب می‌کند)،
-  زمینه مات دارد تا بخش زیرین از پشتش دیده نشود، و هنگام پوشیده‌شدن کوچک و تیره می‌شود.
-*/
-.stack-item { position: sticky; }
-.stack-item__inner {
-  position: relative; overflow: hidden; background: var(--background);
-  /* will-change همیشگی نیست: مثل transform، عنصر را ظرف position:fixed فرزندانش می‌کند؛ فقط هنگام پوشیده‌شدن (که transform هم دارد) */
-  transform-origin: 50% 0%;
-  transition: border-radius 0.4s ease;
-}
-.stack-item__shade { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: #020617; opacity: 0; }
-/*
-  در حال پوشیده‌شدن: بخش و سایه‌اش لایه جدای GPU می‌گیرند تا کوچک/تیره شدن هر فریم فقط کار کامپوزیتور باشد
-  (بدون نقاشی دوباره عکس‌های هرو و فیلترهای blur)، و انیمیشن‌های بی‌پایان داخلش (کن‌برنز اسلایدر، خط نور تابلو،
-  پالس‌ها) که دیگر دیده نمی‌شوند متوقف می‌شوند تا هم‌زمان با اسکرول فریم نخورند.
-*/
-.stack-item[data-covered] > .stack-item__inner { will-change: transform; border-radius: 28px; }
-.stack-item[data-covered] .stack-item__shade { will-change: opacity; }
-.stack-item[data-covered] .stack-item__inner *,
-.stack-item[data-covered] .stack-item__inner *::before,
-.stack-item[data-covered] .stack-item__inner *::after { animation-play-state: paused !important; }
-
-/*
   ناحیه لمس انگشت روی دستگاه لمسی: دست‌کم ۴۴×۴۴ پیکسل (WCAG 2.5.5 و راهنمای Apple/Google).
   ۱) چیپ‌ها و دکمه‌های کوچک (h-7 تا h-10 / w-7 تا w-10) روی لمسی ۴۴ پیکسل می‌شوند؛ با موس ظاهرشان همان قبلی است.
      دکمه‌های absolute/fixed جدا اندازه‌گذاری می‌شوند تا جایشان به هم نریزد.
@@ -1297,9 +1274,6 @@ html[dir='rtl'] :is(input, textarea, select)[dir='ltr']:not(.text-left) {
   .tilt-card:active { scale: none; }
   .pipe-3d__tube, .bp-grid-drift { animation: none; }
   .border-beam::before { animation: none; opacity: 0.5; }
-  .stack-item { position: static; }
-  .stack-item__inner { transform: none !important; border-radius: 0 !important; transition: none; }
-  .stack-item__shade { display: none; }
   .shine::after { display: none; }
 }
 

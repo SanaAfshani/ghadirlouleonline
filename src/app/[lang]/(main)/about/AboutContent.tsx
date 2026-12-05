@@ -8,7 +8,6 @@ import { RichText } from '@/shared/ui/RichText';
 import { Link } from '@/shared/i18n/Link';
 import type { ContentOf } from '@/shared/content/types';
 import type { aboutCta, aboutHero, aboutStats, aboutStory, aboutTeam, aboutValues } from '@/shared/content/pages/about';
-import { StackedSections } from '@/shared/ui/StackedSections';
 
 const VALUE_ICONS = [Target, Eye, Heart];
 const TONES: IconTone[] = ['accent', 'sky', 'emerald', 'violet', 'rose', 'slate'];
@@ -32,7 +31,7 @@ type Props = {
 /** متن‌ها از پنل «محتوای صفحات ← درباره ما» (shared/content/pages/about.ts) */
 export function AboutContent({ hero, stats, story, values, team, cta }: Props) {
   return (
-    <StackedSections>
+    <>
       <PageHero label={hero.label} title={hero.title} description={hero.description} />
 
       {/* آمار — یک ردیف آرام با جداکننده، نه کارت‌های رنگی */}
@@ -127,6 +126,6 @@ export function AboutContent({ hero, stats, story, values, team, cta }: Props) {
           </div>
         </div>
       </section>
-    </StackedSections>
+    </>
   );
 }
