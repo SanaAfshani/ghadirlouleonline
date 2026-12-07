@@ -143,6 +143,7 @@ export default function AdminSmsPage() {
       <SmsSettingsCard
         config={status.config}
         admins={status.admins}
+        configured={status.configured}
         onSaved={(config) => {
           // همان لحظه، تا فرم بعد از ذخیره «تغییر ذخیره‌نشده» حساب نشود؛ بارگذاری بعدی موبایل‌های مؤثر را به‌روز می‌کند
           setStatus((s) => s && { ...s, config });

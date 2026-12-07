@@ -30,10 +30,16 @@ async function copy(text: string) {
   }
 }
 
-type Props = { config: SmsConfig; admins: string[]; onSaved: (config: SmsConfig) => void };
+type Props = {
+  config: SmsConfig;
+  admins: string[];
+  /** نام کاربری و کلید ملی پیامک روی سرور هست؛ بدون آن آزمایش ممکن نیست */
+  configured: boolean;
+  onSaved: (config: SmsConfig) => void;
+};
 
 /** موبایل مدیر، خط اختصاصی و کد الگوهای پیامک خدماتی + ارسال آزمایشی */
-export function SmsSettingsCard({ config, admins, onSaved }: Props) {
+export function SmsSettingsCard({ config, admins, configured, onSaved }: Props) {
   const [form, setForm] = useState(() => toForm(config));
   const [saving, setSaving] = useState(false);
   const [testTo, setTestTo] = useState(admins[0] ?? '');
@@ -195,6 +201,14 @@ export function SmsSettingsCard({ config, admins, onSaved }: Props) {
           {testing === 'line' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           آزمایش خط اختصاصی
         </button>
+        {/* چرا «آزمایش» کار نمی‌کند، همین‌جا — قبلاً فقط یک پیام لحظه‌ای (toast) بود */}
+        {(!configured || dirty) && (
+          <p className="w-full text-xs font-bold text-amber-700 dark:text-amber-400 leading-6">
+            {!configured
+              ? 'اتصال ملی پیامک روی سرور برقرار نیست؛ تا کادر «اتصال وب‌سرویس» بالای صفحه «وصل است» نشود، پیامکی ارسال نمی‌شود.'
+              : 'تغییرات ذخیره نشده — برای آزمایش اول دکمه «ذخیره» بالای همین کادر را بزنید.'}
+          </p>
+        )}
       </div>
     </section>
   );

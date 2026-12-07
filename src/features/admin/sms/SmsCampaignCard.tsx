@@ -344,7 +344,12 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : scheduled ? <CalendarClock className="w-4 h-4" /> : <Megaphone className="w-4 h-4" />}
             {busy ? 'ارسال قبلی در جریان است' : scheduled ? 'زمان‌بندی ارسال' : 'ارسال'}
           </button>
-          {problem && <p className="text-center text-xs text-[var(--muted-foreground)]">{problem}</p>}
+          {/* دلیل غیرفعال بودن همیشه کنار خود دکمه — قبلاً «اتصال/خط تنظیم نشده» فقط بالای کارت بود و دیده نمی‌شد */}
+          {(blocked || problem) && (
+            <p className={cn('text-center text-xs leading-6', blocked ? 'text-amber-700 dark:text-amber-400 font-bold' : 'text-[var(--muted-foreground)]')}>
+              {blocked ?? problem}
+            </p>
+          )}
         </aside>
       </div>
 
