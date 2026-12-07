@@ -226,6 +226,47 @@ model LeadEvent {
   @@index([type, createdAt])
 }
 
+/// هر پیامک خدماتی (خبر به مدیر، پیش‌فاکتور، سفارش، تست) — گزارش پنل پیامک و جلوگیری از ارسال تکراری (lib/sms.ts)
+model SmsLog {
+  id        String   @id @default(cuid())
+  /// نوع پیام: کلید SMS_TEMPLATES یا test
+  kind      String
+  to        String
+  ok        Boolean
+  /// مرجع پیام (موبایل مشتری یا شماره پیش‌فاکتور) — برای اینکه یک درخواست دوبار خبر داده نشود
+  ref       String   @default("")
+  /// شناسه ارسال ملی پیامک یا متن خطا
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([kind, createdAt])
+}
+
+/// ارسال گروهی (پیامک تبلیغاتی) از خط اختصاصی ملی پیامک (lib/sms-campaign.ts)
+model SmsCampaign {
+  id          String    @id @default(cuid())
+  text        String
+  /// شماره‌های گیرنده: JSON string[]
+  recipients  String    @default("[]")
+  total       Int
+  sent        Int       @default(0)
+  failed      Int       @default(0)
+  /// SCHEDULED | SENDING | DONE | FAILED | CANCELED
+  status      String    @default("SENDING")
+  error       String    @default("")
+  createdBy   String    @default("")
+  createdAt   DateTime  @default(now())
+  /// ارسال زمان‌دار: زمانی که زمان‌بند سرور (startSmsScheduler) ارسال را شروع می‌کند؛ null = همان لحظه
+  scheduledAt DateTime?
+  /// شروع واقعی ارسال — برای تشخیص ارسالِ نیمه‌کاره بعد از راه‌اندازی مجدد سرور
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@index([createdAt])
+  @@index([status, scheduledAt])
+}
+
 /// آدرس‌های قدیمی که به آدرس جدید منتقل شده‌اند (ریدایرکت دائمی).
 /// با تغییر اسلاگ در پنل ادمین خودکار ثبت می‌شود تا لینک‌های قبلی و رتبه گوگل از بین نرود.
 model Redirect {

@@ -8,7 +8,7 @@ import { m as motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, Package, Layers, FileText, FileSpreadsheet, HelpCircle,
   Star, Building2, MessageSquare, Settings, Users, LogOut,
-  Menu, Palette, ChevronLeft, SearchCheck, CandlestickChart, PhoneCall, BadgeCheck, GalleryHorizontal, Sparkles, LayoutTemplate, Languages, ShoppingBag } from 'lucide-react';
+  Menu, Palette, ChevronLeft, SearchCheck, CandlestickChart, PhoneCall, BadgeCheck, GalleryHorizontal, Sparkles, LayoutTemplate, Languages, ShoppingBag, MessageSquareText } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import toast from 'react-hot-toast';
 import { useAdminNotifications } from '@/widgets/admin/AdminNotifications';
@@ -73,6 +73,7 @@ const navGroups: { label: string; items: { href: string; label: string; icon: Re
     items: [
       { href: '/admin/settings', label: 'تنظیمات عمومی', icon: Settings, adminOnly: true },
       { href: '/admin/seo', label: 'مرکز سئو', icon: SearchCheck, adminOnly: true },
+      { href: '/admin/sms', label: 'پیامک', icon: MessageSquareText, adminOnly: true },
       { href: '/admin/theme', label: 'رنگ‌بندی سایت', icon: Palette, adminOnly: true },
       { href: '/admin/users', label: 'کاربران', icon: Users, adminOnly: true },
     ],

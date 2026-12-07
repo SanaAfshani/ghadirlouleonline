@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/shared/lib/admin-auth';
 import { prisma } from '@/shared/lib/prisma';
 import { recordLead } from '@/shared/lib/lead-events';
 import { cleanPath } from '@/shared/lib/leads';
+import { notifyConsultRequested } from '@/shared/lib/sms';
 
 export async function GET(request: NextRequest) {
   const auth = requireAdmin(request);
@@ -33,6 +34,8 @@ export async function POST(request: NextRequest) {
     });
     // گزارش «کدام صفحه مشتری می‌آورد»؛ خطای آن نباید ثبت پیام مشتری را خراب کند
     await recordLead('form', sourcePath ?? '', typeof subject === 'string' ? subject : '').catch((e) => console.error('Lead record error:', e));
+    // پیامک خبر به مدیر بعد از پاسخ — کندی یا خطای پنل پیامک ثبت پیام مشتری را معطل نمی‌کند
+    after(() => notifyConsultRequested(msg));
 
     return NextResponse.json(
       { success: true, data: msg, message: 'پیام با موفقیت ارسال شد' },

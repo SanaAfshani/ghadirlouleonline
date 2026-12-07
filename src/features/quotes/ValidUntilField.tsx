@@ -33,7 +33,24 @@ function weekdayIndex(year: number, month: number, day: number) {
  * «اعتبار تا» با تقویم شمسی واقعی: جدول ماه با روزهای هفته، ماه قبل/بعد، امروز و روز انتخاب‌شده،
  * روزهای گذشته غیرفعال، ساعت با +/− نیم‌ساعتی و دکمه‌های سریع. فهرست با portal بیرون از کارت (overflow-hidden) باز می‌شود.
  */
-export function ValidUntilField({ value, onChange, allowEmpty = true }: { value: string | null; onChange: (iso: string | null) => void; allowEmpty?: boolean }) {
+type Props = {
+  value: string | null;
+  onChange: (iso: string | null) => void;
+  allowEmpty?: boolean;
+  /** متن‌های پیش‌فرض برای «اعتبار پیش‌فاکتور»؛ جای دیگر (مثل زمان پیامک) متن خودش را می‌دهد */
+  placeholder?: string;
+  dialogLabel?: string;
+  hint?: (value: string) => string;
+};
+
+export function ValidUntilField({
+  value,
+  onChange,
+  allowEmpty = true,
+  placeholder = 'انتخاب تاریخ — خالی: ۴۸ ساعت بعد از صدور',
+  dialogLabel = 'انتخاب تاریخ اعتبار',
+  hint = (v) => `مشتری می‌بیند: اعتبار تا ${faDateLong(v)}`,
+}: Props) {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -134,7 +151,7 @@ export function ValidUntilField({ value, onChange, allowEmpty = true }: { value:
       >
         <CalendarDays className="w-4 h-4 shrink-0 text-[var(--accent-text)]" />
         <span className={cn('flex-1 min-w-0 truncate num', value ? 'font-bold' : 'text-[var(--muted-foreground)]')}>
-          {value ? faDateLong(value) : 'انتخاب تاریخ — خالی: ۴۸ ساعت بعد از صدور'}
+          {value ? faDateLong(value) : placeholder}
         </span>
         <ChevronDown className={cn('w-4 h-4 shrink-0 text-[var(--muted-foreground)] transition-transform duration-200', open && 'rotate-180')} />
       </button>
@@ -146,7 +163,7 @@ export function ValidUntilField({ value, onChange, allowEmpty = true }: { value:
               ref={panelRef}
               id={`${id}-cal`}
               role="dialog"
-              aria-label="انتخاب تاریخ اعتبار"
+              aria-label={dialogLabel}
               style={{ top: pos.top, left: pos.left, width: 320, maxHeight: pos.maxHeight }}
               className="fixed z-[90] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3 shadow-2xl origin-top animate-[select-pop_0.14s_cubic-bezier(0.22,1,0.36,1)]"
             >
@@ -229,7 +246,7 @@ export function ValidUntilField({ value, onChange, allowEmpty = true }: { value:
           </div>,
           document.body,
         )}
-      {value && <p className="mt-1.5 text-xs text-[var(--muted-foreground)] num">مشتری می‌بیند: اعتبار تا {faDateLong(value)}</p>}
+      {value && <p className="mt-1.5 text-xs text-[var(--muted-foreground)] num">{hint(value)}</p>}
     </>
   );
 }

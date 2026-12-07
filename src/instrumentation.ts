@@ -45,4 +45,7 @@ export async function register() {
     .then((result) => console.log('[vat-off-issued]', result))
     .catch((error) => console.error('[vat-off] failed, will retry on next start:', error));
 
+  // پیامک‌های زمان‌دار (shared/lib/sms-campaign): هر دقیقه ارسال‌های موعدرسیده
+  const { startSmsScheduler } = await import('@/shared/lib/sms-campaign');
+  startSmsScheduler();
 }
