@@ -13,6 +13,8 @@ export type SmsCampaignRow = {
   /** ارسال زمان‌دار؛ null = فوری */
   scheduledAt: string | null;
   finishedAt: string | null;
+  /** لینک کوتاه همین ارسال و آمارش؛ null = بدون لینک */
+  link: { path: string; clicks: number; leads: number } | null;
 };
 
 export type SmsLogRow = { id: string; kind: string; to: string; ok: boolean; ref: string; detail: string; createdAt: string };

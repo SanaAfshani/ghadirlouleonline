@@ -1,11 +1,15 @@
 import { prisma } from '@/shared/lib/prisma';
+import type { Prisma } from '@/generated/prisma/client';
 import { FATAL_SMS_ERRORS, SmsError, getSmsConfig, isSmsConfigured, sendText } from '@/shared/lib/sms';
+import { newLinkCode } from '@/shared/lib/sms-links';
 import {
   MAX_CAMPAIGN_RECIPIENTS,
   MAX_CAMPAIGN_TEXT,
+  composeCampaignText,
   normalizeMobile,
   parseMobileList,
-  withOptOut,
+  parseSitePath,
+  shortLinkUrl,
 } from '@/shared/lib/sms-config';
 
 /**
@@ -61,7 +65,7 @@ function parseSchedule(value: unknown): Date | null | string {
 
 /** ثبت ارسال گروهی تازه (فوری یا زمان‌دار)؛ رشته = پیام خطا برای ادمین */
 export async function createCampaign(
-  input: { text: unknown; includeCustomers: unknown; manual: unknown; scheduledAt?: unknown },
+  input: { text: unknown; includeCustomers: unknown; manual: unknown; scheduledAt?: unknown; link?: unknown },
   createdBy: string,
 ): Promise<{ id: string; scheduled: boolean } | string> {
   const text = typeof input.text === 'string' ? input.text.trim() : '';
@@ -69,6 +73,9 @@ export async function createCampaign(
   if (text.length > MAX_CAMPAIGN_TEXT) return `متن پیامک حداکثر ${MAX_CAMPAIGN_TEXT} نویسه`;
   const scheduledAt = parseSchedule(input.scheduledAt);
   if (typeof scheduledAt === 'string') return scheduledAt;
+  const linkInput = typeof input.link === 'string' ? input.link.trim() : '';
+  const linkPath = linkInput ? parseSitePath(linkInput) : null;
+  if (linkInput && !linkPath) return 'لینک باید آدرس صفحه‌ای از همین سایت باشد (مثلاً /blog/...)';
   if (!isSmsConfigured()) return 'اتصال ملی پیامک روی سرور تنظیم نشده است';
   const config = await getSmsConfig();
   if (!config.line) return 'برای ارسال گروهی ابتدا خط اختصاصی را در تنظیمات وارد کنید';
@@ -79,10 +86,23 @@ export async function createCampaign(
   if (!recipients.length) return 'هیچ گیرنده معتبری انتخاب نشده است';
   if (recipients.length > MAX_CAMPAIGN_RECIPIENTS) return `حداکثر ${MAX_CAMPAIGN_RECIPIENTS} گیرنده در هر ارسال`;
 
-  const data = { text: withOptOut(text), recipients: JSON.stringify(recipients), total: recipients.length, createdBy };
+  // لینک کوتاه همراه همان ارسال ساخته می‌شود تا کلیک و درخواست‌ها در گزارش همان ارسال بیاید
+  const code = linkPath ? newLinkCode() : null;
+  const data = {
+    text: composeCampaignText(text, code ? shortLinkUrl(code) : null),
+    recipients: JSON.stringify(recipients),
+    total: recipients.length,
+    createdBy,
+  };
+  const addLink = (tx: Prisma.TransactionClient, campaignId: string) =>
+    code && linkPath ? tx.smsLink.create({ data: { code, path: linkPath, campaignId } }) : null;
+
   if (scheduledAt) {
-    const campaign = await prisma.smsCampaign.create({ data: { ...data, status: 'SCHEDULED', scheduledAt }, select: { id: true } });
-    return { id: campaign.id, scheduled: true };
+    return prisma.$transaction(async (tx) => {
+      const campaign = await tx.smsCampaign.create({ data: { ...data, status: 'SCHEDULED', scheduledAt }, select: { id: true } });
+      await addLink(tx, campaign.id);
+      return { id: campaign.id, scheduled: true };
+    });
   }
 
   await expireStaleCampaigns();
@@ -91,6 +111,7 @@ export async function createCampaign(
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${CAMPAIGN_LOCK_ID})`;
     if (await tx.smsCampaign.count({ where: { status: 'SENDING' } })) return 'یک ارسال گروهی دیگر هنوز در جریان است';
     const campaign = await tx.smsCampaign.create({ data: { ...data, startedAt: new Date() }, select: { id: true } });
+    await addLink(tx, campaign.id);
     return { id: campaign.id, scheduled: false };
   });
 }

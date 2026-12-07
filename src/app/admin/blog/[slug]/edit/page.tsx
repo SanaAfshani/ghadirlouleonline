@@ -2,7 +2,7 @@
 
 import { use, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Save, FileJson, Loader2, FileText, X } from 'lucide-react';
+import { ArrowRight, Save, FileJson, Loader2, FileText, X, MessageSquareText } from 'lucide-react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { uploadPdf } from '@/shared/lib/uploadPdf';
@@ -20,10 +20,12 @@ import type { Locale } from '@/shared/i18n/config';
 import { TranslationEditor, type EnglishTranslations } from '@/features/admin/translations/TranslationEditor';
 import { LocaleTabs, isUntranslated } from '@/features/admin/translations/LocaleTabs';
 import { BLOG_TRANSLATION_FIELDS } from '@/shared/lib/translation-fields';
+import { useAdminUser } from '@/widgets/admin/AdminUser';
 
 export default function EditBlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const router = useRouter();
+  const user = useAdminUser();
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
   const [pdfUploading, setPdfUploading] = useState(false);
@@ -195,7 +197,7 @@ export default function EditBlogPostPage({ params }: { params: Promise<{ slug: s
 
   return (
     <div className="max-w-4xl space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <Link
           href="/admin/blog"
           className="w-9 h-9 rounded-xl bg-[var(--muted)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors"
@@ -206,10 +208,27 @@ export default function EditBlogPostPage({ params }: { params: Promise<{ slug: s
           <h1 className="text-2xl font-bold text-[var(--foreground)]">ویرایش مقاله</h1>
           <p className="text-[var(--muted-foreground)] text-sm">اطلاعات مقاله را ویرایش کنید</p>
         </div>
+        {/* پیامک معرفی مقاله منتشرشده: صفحه «پیامک» با متن، لینک و ارسال زمان‌دار فردا پر می‌شود (فقط مدیر کل) */}
+        {user?.role === 'ADMIN' && (
+          form.published ? (
+            <Link
+              href={`/admin/sms?${new URLSearchParams({ kind: 'blog', title: form.title || originalSlug, link: `/blog/${originalSlug}` })}`}
+              className="ms-auto flex items-center gap-2 h-10 px-4 rounded-xl border border-[var(--border)] text-sm font-semibold hover:border-[var(--accent)] transition-colors"
+            >
+              <MessageSquareText className="w-4 h-4" />
+              پیامک برای این مقاله
+            </Link>
+          ) : (
+            <span className="ms-auto text-xs text-[var(--muted-foreground)]">پیامک معرفی بعد از انتشار مقاله</span>
+          )
+        )}
         <button
           type="button"
           onClick={() => setImportOpen(true)}
-          className="mr-auto flex items-center gap-2 h-10 px-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-sm font-semibold hover:bg-emerald-500/25 transition-colors"
+          className={cn(
+            'flex items-center gap-2 h-10 px-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-sm font-semibold hover:bg-emerald-500/25 transition-colors',
+            user?.role !== 'ADMIN' && 'ms-auto',
+          )}
         >
           <FileJson className="w-4 h-4" />
           ورود از ابزار تولید محتوا

@@ -150,7 +150,13 @@ export default function AdminSmsPage() {
         }}
       />
 
-      <SmsCampaignCard blocked={blocked} customers={status.customers} campaigns={status.campaigns} onStarted={() => load(false)} />
+      <SmsCampaignCard
+        blocked={blocked}
+        line={status.config.line}
+        customers={status.customers}
+        campaigns={status.campaigns}
+        onStarted={() => load(false)}
+      />
 
       <section className={`${card} p-5 sm:p-6 space-y-3`} aria-labelledby="sms-log-title">
         <h2 id="sms-log-title" className="text-lg font-bold">گزارش پیامک‌های خودکار</h2>

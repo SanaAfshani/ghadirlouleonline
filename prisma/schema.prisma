@@ -267,6 +267,20 @@ model SmsCampaign {
   @@index([status, scheduledAt])
 }
 
+/// لینک کوتاه ارسال گروهی (/s/<code>): شمارش کلیک‌ها و درخواست‌های ثبت‌شده بعد از کلیک (کوکی sms_ref) — lib/sms-links.ts
+model SmsLink {
+  code       String   @id
+  /// مسیر داخلی سایت (بدون دامنه)
+  path       String
+  campaignId String?
+  clicks     Int      @default(0)
+  /// درخواست مشاوره/تماس یا پیش‌فاکتوری که بعد از کلیک روی همین لینک ثبت شد
+  leads      Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId])
+}
+
 /// آدرس‌های قدیمی که به آدرس جدید منتقل شده‌اند (ریدایرکت دائمی).
 /// با تغییر اسلاگ در پنل ادمین خودکار ثبت می‌شود تا لینک‌های قبلی و رتبه گوگل از بین نرود.
 model Redirect {

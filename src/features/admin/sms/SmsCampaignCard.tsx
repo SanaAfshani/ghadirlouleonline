@@ -1,44 +1,110 @@
 'use client';
 
-import { useState } from 'react';
-import { CalendarClock, Loader2, Megaphone, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarClock, Check, Loader2, Megaphone, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn, faDigits } from '@/shared/lib/utils';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
-import { MAX_CAMPAIGN_TEXT, OPT_OUT, parseMobileList, smsParts, withOptOut } from '@/shared/lib/sms-config';
-import { faDateLong } from '@/shared/lib/jalali';
+import {
+  MAX_CAMPAIGN_TEXT,
+  OPT_OUT,
+  SHORT_CODE_LENGTH,
+  composeCampaignText,
+  contentSmsText,
+  isSmsContentKind,
+  smsTemplatesFor,
+  parseMobileList,
+  parseSitePath,
+  shortLinkUrl,
+  smsParts,
+  type SmsContentItem,
+} from '@/shared/lib/sms-config';
+import { faDateLong, fromJalali, jalaliParts } from '@/shared/lib/jalali';
 import { ValidUntilField } from '@/features/quotes/ValidUntilField';
-import { card, inputCls, ltrStyle, timeLabel, type SmsCampaignRow } from './types';
+import { SmsContentPicker, isContentSource, type SmsLinkSource } from './SmsContentPicker';
+import { SmsPhonePreview } from './SmsPhonePreview';
+import { SmsCampaignHistory } from './SmsCampaignHistory';
+import { card, inputCls, ltrStyle, type SmsCampaignRow } from './types';
 
-const STATUS: Record<SmsCampaignRow['status'], { label: string; cls: string }> = {
-  SCHEDULED: { label: 'زمان‌دار', cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
-  CANCELED: { label: 'لغو شد', cls: 'bg-[var(--muted)] text-[var(--muted-foreground)]' },
-  SENDING: { label: 'در حال ارسال', cls: 'bg-blue-500/10 text-blue-700 dark:text-blue-400' },
-  DONE: { label: 'ارسال شد', cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
-  FAILED: { label: 'متوقف شد', cls: 'bg-red-500/10 text-red-700 dark:text-red-400' },
+/** ساعت پیش‌فرض ارسال محتوای تازه: فردا ساعت ۱۰ صبح به وقت تهران */
+const DEFAULT_SEND_HOUR = 10;
+/** کد نمونه هم‌طولِ کد واقعی — برای پیش‌نمایش و شمارش بخش‌ها؛ کد واقعی موقع ثبت ساخته می‌شود */
+const SAMPLE_LINK = shortLinkUrl('a7k2m9'.slice(0, SHORT_CODE_LENGTH));
+
+const tomorrowAt = (hour: number) => {
+  const t = jalaliParts(new Date(Date.now() + 86_400_000));
+  return fromJalali(t.year, t.month, t.day, hour, 0)?.toISOString() ?? null;
 };
+
+/**
+ * دکمه «پیامک برای این مقاله» در ویرایش مقاله این صفحه را با ?kind=&title=&link= باز می‌کند:
+ * همان محتوا انتخاب‌شده، متن معرفی و ارسال زمان‌دار فردا ساعت ۱۰ پر می‌شود.
+ * کارت فقط بعد از بارگذاری داده در مرورگر رندر می‌شود، پس خواندن window این‌جا امن است.
+ */
+function readPrefill(): { item: SmsContentItem; scheduledAt: string | null } | null {
+  const params = new URLSearchParams(window.location.search);
+  const title = params.get('title')?.trim();
+  const path = params.get('link')?.trim();
+  const kind = params.get('kind') ?? 'blog';
+  if (!title || !path || !isSmsContentKind(kind)) return null;
+  return { item: { id: path, kind, title, path, image: null, meta: '' }, scheduledAt: tomorrowAt(DEFAULT_SEND_HOUR) };
+}
+
+function Step({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="grid grid-cols-[auto_1fr] gap-x-3" aria-labelledby={`sms-step-${n}`}>
+      <span className="grid place-items-center w-7 h-7 rounded-full bg-[var(--accent)] text-[var(--accent-foreground)] text-sm font-black num" aria-hidden>
+        {faDigits(n)}
+      </span>
+      <div className="min-w-0 space-y-3 pb-6 border-b border-[var(--border)] last:border-0 last:pb-0">
+        <div>
+          <h3 id={`sms-step-${n}`} className="font-bold leading-7">{title}</h3>
+          {hint && <p className="text-xs text-[var(--muted-foreground)] leading-6">{hint}</p>}
+        </div>
+        {children}
+      </div>
+    </section>
+  );
+}
 
 type Props = {
   /** اتصال و خط اختصاصی تنظیم شده؛ وگرنه دلیلش */
   blocked: string | null;
+  /** خط اختصاصی (فرستنده) برای پیش‌نمایش */
+  line: string;
   customers: number;
   campaigns: SmsCampaignRow[];
   onStarted: () => void;
 };
 
-/** ارسال گروهی تبلیغاتی از خط اختصاصی + تاریخچه ارسال‌ها */
-export function SmsCampaignCard({ blocked, customers, campaigns, onStarted }: Props) {
+/** «سازنده پیامک»: انتخاب محتوای سایت، متن، گیرنده‌ها و زمان ارسال با پیش‌نمایش زنده روی گوشی */
+export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted }: Props) {
   const confirm = useConfirm();
-  const [text, setText] = useState('');
+  const [prefill] = useState(readPrefill);
+  const [source, setSource] = useState<SmsLinkSource>(prefill?.item.kind ?? 'blog');
+  const [selected, setSelected] = useState<SmsContentItem | null>(prefill?.item ?? null);
+  const [customLink, setCustomLink] = useState('');
+  const [templateId, setTemplateId] = useState<string | undefined>();
+  const [text, setText] = useState(prefill ? contentSmsText(prefill.item.kind, prefill.item.title) : '');
   const [includeCustomers, setIncludeCustomers] = useState(true);
   const [manual, setManual] = useState('');
+  const [mode, setMode] = useState<'now' | 'scheduled'>(prefill ? 'scheduled' : 'now');
+  const [scheduledAt, setScheduledAt] = useState<string | null>(prefill?.scheduledAt ?? null);
   const [sending, setSending] = useState(false);
-  const [mode, setMode] = useState<'now' | 'scheduled'>('now');
-  const [scheduledAt, setScheduledAt] = useState<string | null>(null);
-  const [canceling, setCanceling] = useState<string | null>(null);
   const scheduled = mode === 'scheduled';
 
-  const finalText = text.trim() ? withOptOut(text) : '';
+  // پارامترهای پیش‌پر از آدرس پاک می‌شوند تا با رفرش صفحه دوباره پر نشوند
+  useEffect(() => {
+    if (prefill) window.history.replaceState(null, '', window.location.pathname);
+  }, [prefill]);
+
+  const contentSource = isContentSource(source);
+  const link = contentSource ? (selected?.kind === source ? selected.path : '') : source === 'custom' ? customLink.trim() : '';
+  const linkPath = link ? parseSitePath(link) : null;
+  const customInvalid = source === 'custom' && Boolean(customLink.trim()) && !linkPath;
+  const missingContent = contentSource && !linkPath;
+
+  const finalText = text.trim() ? composeCampaignText(text, linkPath ? SAMPLE_LINK : null) : '';
   const { chars, parts } = smsParts(finalText);
   const list = parseMobileList(manual);
   // سقف تقریبی؛ شماره‌های مشترک دستی و مشتری‌ها در سرور یکی می‌شوند
@@ -46,13 +112,50 @@ export function SmsCampaignCard({ blocked, customers, campaigns, onStarted }: Pr
   // فقط ارسال فوری منتظر ارسال در جریان می‌ماند؛ زمان‌دار هر وقت ثبت می‌شود
   const busy = !scheduled && campaigns.some((c) => c.status === 'SENDING');
 
+  // قالب‌های متن همین نوع محتوا (یا عمومی برای لینک دلخواه / بدون لینک)
+  const templateKind = contentSource ? source : null;
+  const templates = smsTemplatesFor(templateKind);
+  const contentTitle = contentSource && selected?.kind === source ? selected.title : '';
+  const needsSelection = contentSource && !contentTitle;
+  const activeTemplate = templates.find((t) => t.text(contentTitle.trim()) === text)?.id;
+
+  const changeSource = (next: SmsLinkSource) => {
+    setSource(next);
+    setTemplateId(undefined);
+  };
+
+  const select = (item: SmsContentItem) => {
+    setSelected(item);
+    // قالبی که ادمین برای این نوع برگزیده، روی محتوای تازه هم می‌ماند
+    setText(contentSmsText(item.kind, item.title, templateId));
+  };
+
+  const applyTemplate = (id: string) => {
+    setTemplateId(id);
+    setText(contentSmsText(templateKind, contentTitle, id));
+  };
+
+  const problem = blocked
+    ? null
+    : missingContent
+      ? 'یک مورد از فهرست انتخاب کنید'
+      : source === 'custom' && !customLink.trim()
+        ? 'لینک دلخواه را وارد کنید (یا «بدون لینک» را بزنید)'
+        : customInvalid
+        ? 'لینک دلخواه درست نیست'
+        : !text.trim()
+          ? 'متن پیامک خالی است'
+          : !recipients
+            ? 'گیرنده‌ای انتخاب نشده'
+            : scheduled && !scheduledAt
+              ? 'زمان ارسال را انتخاب کنید'
+              : null;
+
   const start = async () => {
     const cost = `به حداکثر ${faDigits(recipients)} شماره، هر پیام ${faDigits(parts)} بخش (حدود ${faDigits(recipients * parts)} پیامک از اعتبار پنل).`;
     const ok = await confirm({
       title: scheduled ? 'زمان‌بندی ارسال گروهی' : 'ارسال گروهی پیامک',
-      message: scheduled && scheduledAt
-        ? `${faDateLong(scheduledAt)} ${cost} تا پیش از آن زمان می‌توانید لغوش کنید.`
-        : `${cost} ارسال برگشت‌پذیر نیست.`,
+      message: scheduled && scheduledAt ? `${faDateLong(scheduledAt)} ${cost} تا پیش از آن زمان می‌توانید لغوش کنید.` : `${cost} ارسال برگشت‌پذیر نیست.`,
       confirmLabel: scheduled ? 'زمان‌بندی' : 'ارسال',
     });
     if (!ok) return;
@@ -62,11 +165,13 @@ export function SmsCampaignCard({ blocked, customers, campaigns, onStarted }: Pr
       const res = await fetch('/api/admin/sms/campaigns', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, includeCustomers, manual, scheduledAt: scheduled ? scheduledAt : null }),
+        body: JSON.stringify({ text, link, includeCustomers, manual, scheduledAt: scheduled ? scheduledAt : null }),
       });
       const json = await res.json();
       if (!json.success) return toast.error(json.error || 'ارسال ثبت نشد');
       toast.success(scheduled ? 'ارسال زمان‌دار ثبت شد' : 'ارسال گروهی شروع شد');
+      setSelected(null);
+      setCustomLink('');
       setText('');
       setManual('');
       setScheduledAt(null);
@@ -78,173 +183,172 @@ export function SmsCampaignCard({ blocked, customers, campaigns, onStarted }: Pr
     }
   };
 
-  const cancel = async (c: SmsCampaignRow) => {
-    const ok = await confirm({
-      title: 'لغو ارسال زمان‌دار',
-      message: `ارسال ${c.scheduledAt ? faDateLong(c.scheduledAt) : ''} به ${faDigits(c.total)} شماره لغو می‌شود.`,
-      confirmLabel: 'لغو ارسال',
-      cancelLabel: 'بازگشت',
-      tone: 'danger',
-    });
-    if (!ok) return;
-
-    setCanceling(c.id);
-    try {
-      const res = await fetch(`/api/admin/sms/campaigns/${encodeURIComponent(c.id)}`, { method: 'DELETE' });
-      const json = await res.json();
-      if (!json.success) toast.error(json.error || 'لغو نشد');
-      else toast.success('ارسال زمان‌دار لغو شد');
-      onStarted();
-    } catch {
-      toast.error('خطا در ارتباط با سرور');
-    } finally {
-      setCanceling(null);
-    }
-  };
-
   return (
-    <section className={`${card} p-5 sm:p-6 space-y-5`} aria-labelledby="sms-campaign-title">
-      <div>
-        <h2 id="sms-campaign-title" className="text-lg font-bold">ارسال گروهی (تبلیغاتی)</h2>
-        <p className="mt-1 text-xs text-[var(--muted-foreground)] leading-6">
-          از خط اختصاصی ارسال می‌شود و «{OPT_OUT}» خودکار به انتهای متن اضافه می‌شود. شماره‌هایی که پیامک تبلیغاتی را در مخابرات بسته‌اند پیام را نمی‌گیرند.
-        </p>
+    <section className={`${card} p-5 sm:p-6 space-y-6`} aria-labelledby="sms-campaign-title">
+      <div className="flex flex-wrap items-start gap-3">
+        <span className="grid place-items-center w-11 h-11 rounded-2xl bg-[var(--accent)]/15 text-[var(--accent-text)]" aria-hidden>
+          <Megaphone className="w-5 h-5" />
+        </span>
+        <div className="flex-1 min-w-0">
+          <h2 id="sms-campaign-title" className="text-lg font-bold">سازنده پیامک تبلیغاتی</h2>
+          <p className="mt-0.5 text-xs text-[var(--muted-foreground)] leading-6">
+            مقاله، محصول یا پروژه‌ای از سایت را انتخاب کنید تا متن و لینک کوتاهش ساخته شود؛ همین الان یا در زمان دلخواه از خط اختصاصی ارسال می‌شود.
+            «{OPT_OUT}» خودکار ته پیامک می‌آید و شماره‌هایی که تبلیغ را بسته‌اند پیام را نمی‌گیرند.
+          </p>
+        </div>
       </div>
 
       {blocked && <p className="rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-300 text-sm px-4 py-3">{blocked}</p>}
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div>
-          <label htmlFor="sms-campaign-text" className="block text-sm font-medium mb-1.5">متن پیامک</label>
-          <textarea
-            id="sms-campaign-text"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={MAX_CAMPAIGN_TEXT}
-            rows={6}
-            placeholder="مثلاً: قیمت روز لوله کاروگیت به‌روز شد..."
-            className={`${inputCls} py-2.5 leading-7 resize-y`}
-          />
-          <p className="mt-1.5 text-xs text-[var(--muted-foreground)] num" aria-live="polite">
-            {faDigits(chars)} نویسه با «{OPT_OUT}» · {faDigits(parts)} بخش
-          </p>
-        </div>
-
-        <fieldset className="space-y-3">
-          <legend className="block text-sm font-medium mb-1.5">گیرنده‌ها</legend>
-          <label className="flex items-center gap-2 text-sm cursor-pointer">
-            <input type="checkbox" checked={includeCustomers} onChange={(e) => setIncludeCustomers(e.target.checked)} className="w-4 h-4 accent-[var(--accent)]" />
-            مشتری‌های سایت (فرم مشاوره/تماس و پیش‌فاکتور) — <span className="num">{faDigits(customers)}</span> شماره
-          </label>
-          <div>
-            <label htmlFor="sms-campaign-manual" className="block text-xs text-[var(--muted-foreground)] mb-1">شماره‌های دیگر (هر خط یک شماره)</label>
-            <textarea
-              id="sms-campaign-manual"
-              value={manual}
-              onChange={(e) => setManual(e.target.value)}
-              rows={4}
-              placeholder="09..."
-              style={ltrStyle}
-              className={`${inputCls} py-2.5 leading-7 resize-y text-sm`}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="space-y-6 min-w-0">
+          <Step n={1} title="چه چیزی را معرفی می‌کنید؟" hint="از فهرست محتوای منتشرشده سایت انتخاب کنید؛ متن پیامک خودکار نوشته می‌شود.">
+            <SmsContentPicker
+              source={source}
+              onSource={changeSource}
+              selected={selected}
+              onSelect={select}
+              customLink={customLink}
+              onCustomLink={setCustomLink}
+              customInvalid={customInvalid}
             />
-            {manual.trim() && (
-              <p className="mt-1 text-xs text-[var(--muted-foreground)] num">
-                {faDigits(list.valid.length)} شماره معتبر
-                {list.invalid > 0 && <span className="text-red-600 dark:text-red-400"> · {faDigits(list.invalid)} نامعتبر (ارسال نمی‌شود)</span>}
-              </p>
-            )}
-          </div>
-        </fieldset>
-      </div>
+          </Step>
 
-      <div className="grid gap-3 sm:grid-cols-[auto_1fr] sm:items-start border-t border-[var(--border)] pt-4">
-        <div className="flex gap-1.5" role="group" aria-label="زمان ارسال">
-          {(['now', 'scheduled'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              aria-pressed={mode === m}
-              className={cn(
-                'h-11 px-4 rounded-xl text-sm font-bold flex items-center gap-1.5',
-                mode === m ? 'bg-[var(--foreground)] text-[var(--background)]' : 'bg-[var(--muted)] text-[var(--muted-foreground)]',
-              )}
-            >
-              {m === 'now' ? <Megaphone className="w-4 h-4" /> : <CalendarClock className="w-4 h-4" />}
-              {m === 'now' ? 'همین الان' : 'زمان‌دار'}
-            </button>
-          ))}
-        </div>
-        {scheduled && (
-          <div className="min-w-0">
-            <ValidUntilField
-              value={scheduledAt}
-              onChange={setScheduledAt}
-              allowEmpty={false}
-              placeholder="انتخاب روز و ساعت ارسال"
-              dialogLabel="انتخاب زمان ارسال پیامک"
-              hint={(v) => `در ${faDateLong(v)} به وقت تهران ارسال می‌شود`}
-            />
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm num">
-          گیرنده‌ها: <b>{faDigits(recipients)}</b>
-        </p>
-        <button
-          type="button"
-          onClick={start}
-          disabled={Boolean(blocked) || busy || sending || !finalText || !recipients || (scheduled && !scheduledAt)}
-          className="h-11 px-5 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] text-sm font-bold flex items-center gap-1.5 disabled:opacity-50"
-        >
-          {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : scheduled ? <CalendarClock className="w-4 h-4" /> : <Megaphone className="w-4 h-4" />}
-          {busy ? 'ارسال قبلی در جریان است' : scheduled ? 'زمان‌بندی ارسال' : 'ارسال'}
-        </button>
-      </div>
-
-      {campaigns.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="font-bold text-sm">ارسال‌های زمان‌دار و اخیر</h3>
-          <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
-            {campaigns.map((c) => (
-              <li key={c.id} className="p-3 sm:p-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-start">
-                <div className="min-w-0">
-                  <p className="text-sm leading-7 whitespace-pre-wrap break-words line-clamp-3">{c.text}</p>
-                  {c.error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{c.error}</p>}
-                </div>
-                <div className="flex flex-wrap sm:flex-col sm:items-end gap-x-3 gap-y-1 text-xs num">
-                  <span className={cn('rounded-full px-2 py-0.5 font-bold', (STATUS[c.status] ?? STATUS.FAILED).cls)}>{STATUS[c.status]?.label ?? c.status}</span>
-                  {c.status === 'SCHEDULED' ? (
-                    <>
-                      <span className="font-bold">{c.scheduledAt ? faDateLong(c.scheduledAt) : '—'}</span>
-                      <span>{faDigits(c.total)} گیرنده</span>
+          <Step n={2} title="متن پیامک" hint="یک قالب آماده انتخاب کنید و اگر لازم بود ویرایشش کنید. تا ۲ بخش (حدود ۱۳۰ حرف) بهترین بازده را دارد.">
+            <div role="group" aria-label="قالب‌های آماده متن">
+              {needsSelection && <p className="mb-2 text-xs text-[var(--muted-foreground)]">اول از قدم ۱ یک مورد انتخاب کنید تا قالب‌ها با عنوانش پر شوند.</p>}
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {templates.map((t) => {
+                  const active = activeTemplate === t.id;
+                  return (
+                    <li key={t.id}>
                       <button
                         type="button"
-                        onClick={() => cancel(c)}
-                        disabled={canceling !== null}
-                        className="inline-flex items-center gap-1 font-bold text-red-600 dark:text-red-400 hover:underline disabled:opacity-50"
+                        onClick={() => applyTemplate(t.id)}
+                        disabled={needsSelection}
+                        aria-pressed={active}
+                        className={cn(
+                          'w-full h-full rounded-xl border p-2.5 text-start transition-[border-color,background-color] disabled:opacity-50 disabled:cursor-not-allowed',
+                          active ? 'border-[var(--accent)] bg-[var(--accent)]/10' : 'border-[var(--border)] hover:border-[var(--accent)]/50',
+                        )}
                       >
-                        {canceling === c.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
-                        لغو ارسال
+                        <span className="flex items-center gap-1.5 text-xs font-bold">
+                          {active && <Check className="w-3.5 h-3.5 text-[var(--accent-text)]" aria-hidden />}
+                          {t.label}
+                        </span>
+                        <span className="mt-1 block text-[11px] leading-5 text-[var(--muted-foreground)] whitespace-pre-line line-clamp-3">
+                          {t.text(contentTitle || '…')}
+                        </span>
                       </button>
-                    </>
-                  ) : (
-                    <>
-                      <span>
-                        {faDigits(c.sent)} از {faDigits(c.total)} ارسال
-                        {c.failed > 0 && <span className="text-red-600 dark:text-red-400"> · {faDigits(c.failed)} ناموفق</span>}
-                      </span>
-                      <span className="text-[var(--muted-foreground)]">{timeLabel.format(new Date(c.scheduledAt ?? c.createdAt))}</span>
-                    </>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <label htmlFor="sms-campaign-text" className="block text-xs font-bold">متن نهایی (قابل ویرایش)</label>
+            <textarea
+              id="sms-campaign-text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={MAX_CAMPAIGN_TEXT}
+              rows={4}
+              placeholder="مثلاً: قیمت روز لوله کاروگیت به‌روز شد..."
+              className={`${inputCls} py-2.5 leading-7 resize-y`}
+            />
+            <p className={cn('text-xs num', parts > 2 ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--muted-foreground)]')} aria-live="polite">
+              {faDigits(chars)} نویسه {linkPath ? 'با لینک کوتاه و ' : 'با '}«{OPT_OUT}» · {faDigits(parts)} بخش
+              {parts > 2 && ' — متن را کوتاه‌تر کنید تا هزینه کمتر شود'}
+            </p>
+          </Step>
+
+          <Step n={3} title="گیرنده‌ها">
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" checked={includeCustomers} onChange={(e) => setIncludeCustomers(e.target.checked)} className="w-4 h-4 accent-[var(--accent)]" />
+              مشتری‌های سایت (فرم مشاوره/تماس و پیش‌فاکتور) — <span className="num font-bold">{faDigits(customers)}</span> شماره
+            </label>
+            <div>
+              <label htmlFor="sms-campaign-manual" className="block text-xs text-[var(--muted-foreground)] mb-1">شماره‌های دیگر (هر خط یک شماره)</label>
+              <textarea
+                id="sms-campaign-manual"
+                value={manual}
+                onChange={(e) => setManual(e.target.value)}
+                rows={3}
+                placeholder="09..."
+                style={ltrStyle}
+                className={`${inputCls} py-2.5 leading-7 resize-y text-sm`}
+              />
+              {manual.trim() && (
+                <p className="mt-1 text-xs text-[var(--muted-foreground)] num">
+                  {faDigits(list.valid.length)} شماره معتبر
+                  {list.invalid > 0 && <span className="text-red-600 dark:text-red-400"> · {faDigits(list.invalid)} نامعتبر (ارسال نمی‌شود)</span>}
+                </p>
+              )}
+            </div>
+          </Step>
+
+          <Step n={4} title="زمان ارسال" hint="بهترین زمان: شنبه تا چهارشنبه، ۹ تا ۱۲ یا ۱۶ تا ۱۹.">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="زمان ارسال">
+              {(['now', 'scheduled'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMode(m)}
+                  aria-pressed={mode === m}
+                  className={cn(
+                    'h-10 px-4 rounded-xl text-sm font-bold flex items-center gap-1.5',
+                    mode === m ? 'bg-[var(--foreground)] text-[var(--background)]' : 'bg-[var(--muted)] text-[var(--muted-foreground)]',
                   )}
-                </div>
-              </li>
-            ))}
-          </ul>
+                >
+                  {m === 'now' ? <Megaphone className="w-4 h-4" /> : <CalendarClock className="w-4 h-4" />}
+                  {m === 'now' ? 'همین الان' : 'زمان‌دار'}
+                </button>
+              ))}
+            </div>
+            {scheduled && (
+              <ValidUntilField
+                value={scheduledAt}
+                onChange={setScheduledAt}
+                allowEmpty={false}
+                placeholder="انتخاب روز و ساعت ارسال"
+                dialogLabel="انتخاب زمان ارسال پیامک"
+                hint={(v) => `در ${faDateLong(v)} به وقت تهران ارسال می‌شود`}
+              />
+            )}
+          </Step>
         </div>
-      )}
+
+        <aside className="lg:sticky lg:top-4 self-start space-y-4" aria-label="پیش‌نمایش و ارسال">
+          <SmsPhonePreview text={finalText} sender={line} chars={chars} parts={parts} />
+
+          <dl className="rounded-xl bg-[var(--muted)] p-3 text-xs space-y-1.5 num">
+            <div className="flex justify-between gap-2">
+              <dt className="flex items-center gap-1 text-[var(--muted-foreground)]"><Users className="w-3.5 h-3.5" aria-hidden />گیرنده‌ها</dt>
+              <dd className="font-bold">{faDigits(recipients)}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[var(--muted-foreground)]">پیامک مصرفی (حدود)</dt>
+              <dd className="font-bold">{faDigits(recipients * parts)}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[var(--muted-foreground)]">زمان</dt>
+              <dd className="font-bold text-end">{scheduled ? (scheduledAt ? faDateLong(scheduledAt) : '—') : 'همین الان'}</dd>
+            </div>
+          </dl>
+
+          <button
+            type="button"
+            onClick={start}
+            disabled={Boolean(blocked) || Boolean(problem) || busy || sending}
+            className="w-full h-12 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
+          >
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : scheduled ? <CalendarClock className="w-4 h-4" /> : <Megaphone className="w-4 h-4" />}
+            {busy ? 'ارسال قبلی در جریان است' : scheduled ? 'زمان‌بندی ارسال' : 'ارسال'}
+          </button>
+          {problem && <p className="text-center text-xs text-[var(--muted-foreground)]">{problem}</p>}
+        </aside>
+      </div>
+
+      <SmsCampaignHistory campaigns={campaigns} onChanged={onStarted} />
     </section>
   );
 }

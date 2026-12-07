@@ -37,10 +37,25 @@ export async function GET(request: NextRequest) {
         : null,
     ]);
 
+    // آمار لینک کوتاه هر ارسال (کلیک و درخواست بعد از کلیک)
+    const links = await prisma.smsLink.findMany({
+      where: { campaignId: { in: campaigns.map((c) => c.id) } },
+      select: { campaignId: true, path: true, clicks: true, leads: true },
+    });
+    const linkOf = new Map(links.map(({ campaignId, ...link }) => [campaignId, link]));
+
     return NextResponse.json(
       {
         success: true,
-        data: { configured, credit, config, admins: await adminMobiles(config), customers: customers.length, campaigns, logs },
+        data: {
+          configured,
+          credit,
+          config,
+          admins: await adminMobiles(config),
+          customers: customers.length,
+          campaigns: campaigns.map((c) => ({ ...c, link: linkOf.get(c.id) ?? null })),
+          logs,
+        },
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

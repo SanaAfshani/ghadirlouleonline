@@ -161,3 +161,108 @@ export function smsParts(text: string): { chars: number; parts: number } {
 export function fillTemplate(key: SmsTemplateKey, args: readonly string[]): string {
   return SMS_TEMPLATES[key].text.replace(/\{(\d+)\}/g, (_, i: string) => args[Number(i)] ?? '');
 }
+
+/** طول کد لینک کوتاه ارسال گروهی (/s/<code>) */
+export const SHORT_CODE_LENGTH = 6;
+const MAX_LINK_PATH = 500;
+
+/** آدرس لینک کوتاه در متن پیامک — بدون https تا کوتاه‌تر باشد (گوشی‌ها دامنه را خودشان لینک می‌کنند) */
+export const shortLinkUrl = (code: string) => `${host}/s/${code}`;
+
+/** متن نهایی ارسال گروهی: متن + لینک کوتاه (اگر هست) + «لغو11» */
+export function composeCampaignText(text: string, linkUrl: string | null): string {
+  const body = text.trim();
+  return withOptOut(linkUrl ? `${body}\n${linkUrl}` : body);
+}
+
+/**
+ * مسیر داخلی سایت از ورودی ادمین («/blog/x» یا آدرس کامل همین سایت)؛ null = نامعتبر یا سایت دیگر.
+ * لینک کوتاه فقط به صفحه‌های خود سایت می‌رود — وگرنه /s/ ریدایرکت باز (open redirect) می‌شد.
+ */
+export function parseSitePath(input: string): string | null {
+  const value = input.trim();
+  if (!value || value.length > MAX_LINK_PATH) return null;
+  try {
+    const base = new URL(siteConfig.url);
+    const url = new URL(value.startsWith('/') || /^https?:\/\//i.test(value) ? value : `https://${value}`, base);
+    if (![base.host, ...siteConfig.altDomains].includes(url.host)) return null;
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
+}
+
+/** قالب آماده متن پیامک؛ title عنوان محتوای انتخاب‌شده است (قالب‌های عمومی آن را نمی‌خواهند) */
+export type SmsTextTemplate = { id: string; label: string; text: (title: string) => string };
+
+const brand = siteConfig.name;
+
+/**
+ * محتوایی که در «سازنده پیامک» از سایت انتخاب و معرفی می‌شود، با چند قالب متن برای هر کدام.
+ * متن‌ها کوتاه‌اند تا با لینک کوتاه و «لغو11» در حدود ۲ بخش بمانند؛ ادمین بعد از انتخاب ویرایششان می‌کند.
+ */
+export const SMS_CONTENT_KINDS = {
+  blog: {
+    label: 'مقاله',
+    templates: [
+      { id: 'new', label: 'مقاله تازه', text: (t) => `مقاله تازه ${brand}:\n${t}` },
+      { id: 'guide', label: 'راهنمای کاربردی', text: (t) => `راهنمای کاربردی برای پروژه شما:\n${t}\n${brand}` },
+      { id: 'read', label: 'دعوت به خواندن', text: (t) => `پیش از خرید لوله این را بخوانید:\n${t}` },
+      { id: 'short', label: 'کوتاه', text: (t) => `${t} | ${brand}` },
+    ],
+  },
+  product: {
+    label: 'محصول',
+    templates: [
+      { id: 'price', label: 'قیمت روز', text: (t) => `${brand}\n${t}؛ قیمت روز و مشخصات فنی:` },
+      { id: 'quote', label: 'پیش‌فاکتور آنلاین', text: (t) => `پیش‌فاکتور ${t} را با قیمت امروز آنلاین بگیرید.\n${brand}` },
+      { id: 'stock', label: 'آماده تحویل', text: (t) => `${t} آماده بارگیری از کارخانه.\n${brand}` },
+      { id: 'specs', label: 'مشخصات فنی', text: (t) => `مشخصات فنی و کاتالوگ ${t}:\n${brand}` },
+    ],
+  },
+  project: {
+    label: 'پروژه',
+    templates: [
+      { id: 'new', label: 'پروژه تازه', text: (t) => `پروژه تازه ${brand}:\n${t}` },
+      { id: 'proof', label: 'نمونه‌کار', text: (t) => `${t}؛ اجراشده با لوله‌های ${brand}.` },
+      { id: 'media', label: 'عکس و فیلم', text: (t) => `عکس و فیلم اجرای پروژه ${t}:\n${brand}` },
+    ],
+  },
+} as const satisfies Record<string, { label: string; templates: readonly SmsTextTemplate[] }>;
+
+/** قالب‌های عمومی برای «لینک دلخواه» و «بدون لینک» — بدون محتوای انتخاب‌شده */
+export const SMS_GENERAL_TEMPLATES: readonly SmsTextTemplate[] = [
+  { id: 'prices', label: 'قیمت روز', text: () => `قیمت روز لوله کاروگیت و اسپیرال به‌روز شد.\n${brand}` },
+  { id: 'before-rise', label: 'قبل از گرانی', text: () => `قبل از افزایش قیمت، پیش‌فاکتور را با قیمت امروز بگیرید.\n${brand}` },
+  { id: 'season', label: 'فصل پروژه‌ها', text: () => `فصل اجرای پروژه‌های فاضلاب و زهکشی است؛ مشاوره انتخاب سایز با ما.\n${brand}` },
+  { id: 'consult', label: 'مشاوره', text: () => `برای انتخاب لوله و اتصالات پروژه‌تان با کارشناسان ما مشورت کنید.\n${brand}` },
+  { id: 'greeting', label: 'تبریک مناسبت', text: () => `سالی پرکار و پررونق برایتان آرزو داریم.\n${brand}` },
+];
+
+export type SmsContentKind = keyof typeof SMS_CONTENT_KINDS;
+export const SMS_CONTENT_KIND_KEYS = Object.keys(SMS_CONTENT_KINDS) as SmsContentKind[];
+export const isSmsContentKind = (value: unknown): value is SmsContentKind =>
+  typeof value === 'string' && value in SMS_CONTENT_KINDS;
+
+/** یک ردیف فهرست انتخاب محتوا (GET /api/admin/sms/content) */
+export type SmsContentItem = {
+  id: string;
+  kind: SmsContentKind;
+  title: string;
+  /** مسیر صفحه در سایت — همان که لینک کوتاه به آن می‌رود */
+  path: string;
+  image: string | null;
+  /** توضیح کوتاه زیر عنوان: دسته محصول یا تاریخ */
+  meta: string;
+};
+
+/** قالب‌های متن یک نوع محتوا؛ null = قالب‌های عمومی (لینک دلخواه / بدون لینک) */
+export const smsTemplatesFor = (kind: SmsContentKind | null): readonly SmsTextTemplate[] =>
+  kind ? SMS_CONTENT_KINDS[kind].templates : SMS_GENERAL_TEMPLATES;
+
+/** متن پیامک از قالب انتخاب‌شده (قالب ناموجود = اولین قالب همان نوع) */
+export function contentSmsText(kind: SmsContentKind | null, title: string, templateId?: string): string {
+  const templates = smsTemplatesFor(kind);
+  const template = templates.find((t) => t.id === templateId) ?? templates[0];
+  return template.text(title.trim());
+}
