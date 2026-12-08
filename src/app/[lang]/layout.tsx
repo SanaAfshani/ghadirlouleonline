@@ -8,6 +8,8 @@ import { LocaleProvider } from '@/shared/i18n/LocaleProvider';
 import { RootDocument } from '@/shared/ui/RootDocument';
 import { iconMetadata } from '@/shared/lib/site-icon';
 import { SectionLocator } from '@/shared/ui/SectionLocator';
+import { ClarityScript } from '@/shared/ui/ClarityScript';
+import { parseClarityId } from '@/shared/lib/clarity';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -63,12 +65,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LocaleLayout({ children, params }: Props & { children: React.ReactNode }) {
   const locale = await resolveLocale(params);
+  const raw = await getSiteSettingsMap();
+  // کد Clarity فقط روی سایت عمومی؛ پنل ادمین root layout جدا دارد و ردیابی نمی‌شود
+  const clarityId = parseClarityId(raw.clarity_project_id || process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || '');
   return (
     <RootDocument lang={locale} dir={localeDir[locale]}>
       <LocaleProvider locale={locale}>
         {children}
         <SectionLocator />
       </LocaleProvider>
+      {clarityId && <ClarityScript projectId={clarityId} />}
     </RootDocument>
   );
 }

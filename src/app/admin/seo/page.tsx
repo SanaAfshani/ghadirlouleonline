@@ -328,6 +328,7 @@ function RedirectsTab() {
 
 function SettingsTab() {
   const [verification, setVerification] = useState('');
+  const [clarityId, setClarityId] = useState('');
   // متن سئوی صفحه اصلی برای هر زبان جدا؛ انگلیسی در home_seo_content_en
   const [homeContent, setHomeContent] = useState<Record<Locale, string>>({ fa: '', en: '' });
   const [contentLocale, setContentLocale] = useState<Locale>('fa');
@@ -340,6 +341,7 @@ function SettingsTab() {
       .then((d) => {
         if (!alive) return;
         setVerification(d.google_site_verification ?? '');
+        setClarityId(d.clarity_project_id ?? '');
         setHomeContent({ fa: d.home_seo_content ?? '', en: d.home_seo_content_en ?? '' });
       })
       .catch((e) => toast.error(e.message))
@@ -354,6 +356,7 @@ function SettingsTab() {
     try {
       await api('/api/seo/settings', { method: 'PUT', body: JSON.stringify({
           google_site_verification: verification,
+          clarity_project_id: clarityId,
           home_seo_content: homeContent.fa,
           home_seo_content_en: homeContent.en,
         }) });
@@ -379,6 +382,14 @@ function SettingsTab() {
           <a href="/sitemap.xml" target="_blank" className="h-9 px-3 rounded-lg bg-[var(--muted)] text-[var(--foreground)] flex items-center gap-1.5 hover:text-[var(--foreground)]" dir="ltr"><ExternalLink className="w-3.5 h-3.5" />/sitemap.xml</a>
           <a href="/robots.txt" target="_blank" className="h-9 px-3 rounded-lg bg-[var(--muted)] text-[var(--foreground)] flex items-center gap-1.5 hover:text-[var(--foreground)]" dir="ltr"><ExternalLink className="w-3.5 h-3.5" />/robots.txt</a>
         </div>
+      </div>
+
+      <div className={`${card} p-5 space-y-3`}>
+        <h2 className="text-[var(--foreground)] font-bold">Microsoft Clarity (نقشه حرارتی و فیلم رفتار کاربر)</h2>
+        <p className="text-sm text-[var(--muted-foreground)] leading-7">
+          در clarity.microsoft.com پروژه بسازید و کد نصب (Install manually) یا فقط شناسه پروژه را اینجا پیست کنید. کد فقط روی سایت عمومی بار می‌شود، نه پنل. خالی = غیرفعال.
+        </p>
+        <input className={input} dir="ltr" placeholder="Project ID — e.g. abcd1234ef" value={clarityId} onChange={(e) => setClarityId(e.target.value)} />
       </div>
 
       <div className={`${card} p-5`}>
