@@ -238,6 +238,9 @@ model SmsLog {
   /// شناسه ارسال ملی پیامک یا متن خطا
   detail    String   @default("")
   createdAt DateTime @default(now())
+  /// وضعیت تحویل ملی پیامک (GetDeliveries2، کدهای SMS_DELIVERY)؛ null = هنوز پرسیده نشده — lib/sms-delivery.ts
+  delivery          Int?
+  deliveryCheckedAt DateTime?
 
   @@index([createdAt])
   @@index([kind, createdAt])
@@ -262,6 +265,11 @@ model SmsCampaign {
   /// شروع واقعی ارسال — برای تشخیص ارسالِ نیمه‌کاره بعد از راه‌اندازی مجدد سرور
   startedAt   DateTime?
   finishedAt  DateTime?
+  /// شناسه‌های ارسال ملی پیامک (recId) که هر دسته برگرداند: JSON string[]
+  recIds            String    @default("[]")
+  /// وضعیت تحویل هر recId: JSON { [recId]: کد SMS_DELIVERY } — lib/sms-delivery.ts
+  deliveries        String    @default("{}")
+  deliveryCheckedAt DateTime?
 
   @@index([createdAt])
   @@index([status, scheduledAt])

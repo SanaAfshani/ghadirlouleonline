@@ -2,6 +2,7 @@ import { prisma } from '@/shared/lib/prisma';
 import type { Prisma } from '@/generated/prisma/client';
 import { FATAL_SMS_ERRORS, SmsError, getSmsConfig, isSmsConfigured, sendText } from '@/shared/lib/sms';
 import { newLinkCode } from '@/shared/lib/sms-links';
+import { refreshDeliveries } from '@/shared/lib/sms-delivery';
 import {
   MAX_CAMPAIGN_RECIPIENTS,
   MAX_CAMPAIGN_TEXT,
@@ -155,7 +156,7 @@ export async function runDueCampaigns() {
 let schedulerStarted = false;
 let ticking = false;
 
-/** زمان‌بند ارسال زمان‌دار — یک بار هنگام بالا آمدن سرور (instrumentation)؛ هر دقیقه موعدرسیده‌ها را می‌فرستد */
+/** زمان‌بند ارسال زمان‌دار — یک بار هنگام بالا آمدن سرور (instrumentation)؛ هر دقیقه موعدرسیده‌ها را می‌فرستد و وضعیت تحویل را می‌پرسد */
 export function startSmsScheduler() {
   if (schedulerStarted) return;
   schedulerStarted = true;
@@ -166,6 +167,7 @@ export function startSmsScheduler() {
     try {
       await expireStaleCampaigns();
       await runDueCampaigns();
+      await refreshDeliveries();
     } catch (error) {
       console.error('[sms] scheduler tick failed:', error);
     } finally {
@@ -182,6 +184,8 @@ export async function runCampaign(id: string) {
   if (!campaign || campaign.status !== 'SENDING') return;
 
   const recipients: string[] = JSON.parse(campaign.recipients);
+  // شناسه‌های ارسال برای وضعیت تحویل (lib/sms-delivery.ts)
+  const recIds: string[] = [];
   let sent = 0;
   let failed = 0;
   let lastError = '';
@@ -190,14 +194,14 @@ export async function runCampaign(id: string) {
     for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
       const batch = recipients.slice(i, i + BATCH_SIZE);
       try {
-        await sendText(batch, line, campaign.text);
+        recIds.push(...(await sendText(batch, line, campaign.text)));
         sent += batch.length;
       } catch (error) {
         if (error instanceof SmsError && FATAL_SMS_ERRORS.has(error.code)) throw error;
         failed += batch.length;
         lastError = error instanceof Error ? error.message : String(error);
       }
-      await prisma.smsCampaign.update({ where: { id }, data: { sent, failed } });
+      await prisma.smsCampaign.update({ where: { id }, data: { sent, failed, recIds: JSON.stringify(recIds) } });
       if (i + BATCH_SIZE < recipients.length) await new Promise((resolve) => setTimeout(resolve, BATCH_PAUSE_MS));
     }
     await prisma.smsCampaign.update({ where: { id }, data: { status: 'DONE', error: lastError, finishedAt: new Date() } });

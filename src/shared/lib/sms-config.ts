@@ -71,6 +71,31 @@ export const OPT_OUT = 'لغو11';
 export const MAX_CAMPAIGN_RECIPIENTS = 5000;
 export const MAX_CAMPAIGN_TEXT = 500;
 
+/**
+ * وضعیت تحویل ملی پیامک (GetDeliveries2) و گروه نمایشی آن در پنل:
+ * delivered رسید، failed نرسید، blacklist لیست سیاه، pending هنوز گزارش نهایی نیامده (دوباره پرسیده می‌شود)
+ */
+export const SMS_DELIVERY: Record<number, { label: string; group: 'delivered' | 'failed' | 'blacklist' | 'pending' }> = {
+  0: { label: 'ارسال‌شده به مخابرات', group: 'pending' },
+  1: { label: 'رسیده به گوشی', group: 'delivered' },
+  2: { label: 'نرسیده به گوشی', group: 'failed' },
+  3: { label: 'خطای مخابراتی', group: 'failed' },
+  5: { label: 'خطای نامشخص', group: 'failed' },
+  8: { label: 'رسیده به مخابرات', group: 'pending' },
+  16: { label: 'نرسیده به مخابرات', group: 'failed' },
+  35: { label: 'لیست سیاه (دریافت تبلیغ را بسته)', group: 'blacklist' },
+  100: { label: 'نامشخص', group: 'pending' },
+  200: { label: 'ارسال‌شده', group: 'pending' },
+  300: { label: 'فیلتر شد', group: 'failed' },
+  400: { label: 'در صف ارسال', group: 'pending' },
+  500: { label: 'پذیرفته نشد', group: 'failed' },
+};
+
+export type SmsDeliveryGroup = (typeof SMS_DELIVERY)[number]['group'];
+
+export const deliveryGroup = (code: number | null | undefined): SmsDeliveryGroup =>
+  code == null ? 'pending' : (SMS_DELIVERY[code]?.group ?? 'pending');
+
 const MAX_ADMIN_MOBILES = 5;
 
 export function normalizeMobile(raw: string): string | null {

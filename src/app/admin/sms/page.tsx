@@ -4,15 +4,25 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, KeyRound, Loader2, RefreshCw, Wallet, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn, faDigits } from '@/shared/lib/utils';
-import { SMS_TEMPLATES, type SmsTemplateKey } from '@/shared/lib/sms-config';
+import { SMS_DELIVERY, SMS_TEMPLATES, deliveryGroup, type SmsTemplateKey } from '@/shared/lib/sms-config';
 import { SmsSettingsCard } from '@/features/admin/sms/SmsSettingsCard';
 import { SmsCampaignCard } from '@/features/admin/sms/SmsCampaignCard';
-import { card, timeLabel, type SmsStatus } from '@/features/admin/sms/types';
+import { card, deliveryTone, timeLabel, type SmsLogRow, type SmsStatus } from '@/features/admin/sms/types';
 
 /** پیشرفت ارسال گروهی هر چند ثانیه یک بار پرسیده می‌شود (بدون پرسیدن اعتبار از ملی پیامک) */
 const POLL_MS = 4000;
 /** تا ارسال زمان‌داری در انتظار است، دقیقه‌ای یک بار — تا شروعش (زمان‌بند سرور هر دقیقه) در صفحه دیده شود */
 const SCHEDULED_POLL_MS = 60_000;
+
+function DeliveryCell({ log }: { log: SmsLogRow }) {
+  if (!log.ok) return <span className="text-[var(--muted-foreground)]">—</span>;
+  if (log.delivery != null) {
+    return <span className={cn('font-bold', deliveryTone[deliveryGroup(log.delivery)])}>{SMS_DELIVERY[log.delivery]?.label ?? `کد ${faDigits(log.delivery)}`}</span>;
+  }
+  // ردیف‌های قبل از این قابلیت شناسه ارسال ندارند و وضعیتشان پرسیده نمی‌شود
+  const tracked = /^\d{15,}$/.test(log.detail);
+  return <span className="text-[var(--muted-foreground)]">{tracked ? 'در انتظار گزارش' : '—'}</span>;
+}
 
 const kindLabel = (kind: string) => (kind in SMS_TEMPLATES ? SMS_TEMPLATES[kind as SmsTemplateKey].label : 'آزمایش خط اختصاصی');
 
@@ -172,6 +182,7 @@ export default function AdminSmsPage() {
                   <th scope="col" className="text-start font-medium py-2 px-1">پیام</th>
                   <th scope="col" className="text-start font-medium py-2 px-1">گیرنده</th>
                   <th scope="col" className="text-start font-medium py-2 px-1">نتیجه</th>
+                  <th scope="col" className="text-start font-medium py-2 px-1">تحویل</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -189,6 +200,9 @@ export default function AdminSmsPage() {
                       ) : (
                         <span className="text-red-600 dark:text-red-400">{l.detail || 'ناموفق'}</span>
                       )}
+                    </td>
+                    <td className="py-2 px-1 whitespace-nowrap">
+                      <DeliveryCell log={l} />
                     </td>
                   </tr>
                 ))}

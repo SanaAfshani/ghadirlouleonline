@@ -4,11 +4,12 @@ import { requireSuperAdmin } from '@/shared/lib/admin-auth';
 import { serverErrorResponse } from '@/shared/lib/api-errors';
 import { adminMobiles, getCredit, getSmsConfig, isSmsConfigured } from '@/shared/lib/sms';
 import { customerMobiles, expireStaleCampaigns } from '@/shared/lib/sms-campaign';
+import { campaignDeliverySummary } from '@/shared/lib/sms-delivery';
 import { SMS_CONFIG_KEY, validateSmsConfig } from '@/shared/lib/sms-config';
 
 const CAMPAIGN_FIELDS = {
   id: true, text: true, total: true, sent: true, failed: true, status: true, error: true,
-  createdAt: true, scheduledAt: true, finishedAt: true,
+  createdAt: true, scheduledAt: true, finishedAt: true, recIds: true, deliveries: true,
 } as const;
 
 /**
@@ -53,7 +54,12 @@ export async function GET(request: NextRequest) {
           config,
           admins: await adminMobiles(config),
           customers: customers.length,
-          campaigns: campaigns.map((c) => ({ ...c, link: linkOf.get(c.id) ?? null })),
+          // شناسه‌ها و وضعیت تک‌تک گیرنده‌ها سنگین‌اند (هر چند ثانیه پرسیده می‌شود) — فقط خلاصه
+          campaigns: campaigns.map(({ recIds, deliveries, ...c }) => ({
+            ...c,
+            link: linkOf.get(c.id) ?? null,
+            delivery: campaignDeliverySummary(recIds, deliveries),
+          })),
           logs,
         },
       },

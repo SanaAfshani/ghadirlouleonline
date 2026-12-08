@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { cn, faDigits, safeDecode } from '@/shared/lib/utils';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { faDateLong } from '@/shared/lib/jalali';
-import { timeLabel, type SmsCampaignRow } from './types';
+import { deliveryTone, timeLabel, type SmsCampaignRow } from './types';
 
 const STATUS: Record<SmsCampaignRow['status'], { label: string; cls: string }> = {
   SCHEDULED: { label: 'زمان‌دار', cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
@@ -89,6 +89,14 @@ export function SmsCampaignHistory({ campaigns, onChanged }: { campaigns: SmsCam
                     {faDigits(c.sent)} از {faDigits(c.total)} ارسال
                     {c.failed > 0 && <span className="text-red-600 dark:text-red-400"> · {faDigits(c.failed)} ناموفق</span>}
                   </span>
+                  {c.delivery && c.sent > 0 && (
+                    <span>
+                      <span className={cn('font-bold', deliveryTone.delivered)}>{faDigits(c.delivery.delivered)} رسیده به گوشی</span>
+                      {c.delivery.failed > 0 && <span className={deliveryTone.failed}> · {faDigits(c.delivery.failed)} نرسید</span>}
+                      {c.delivery.blacklist > 0 && <span className={deliveryTone.blacklist}> · {faDigits(c.delivery.blacklist)} لیست سیاه</span>}
+                      {c.delivery.pending > 0 && <span className={deliveryTone.pending}> · {faDigits(c.delivery.pending)} در انتظار گزارش</span>}
+                    </span>
+                  )}
                   <span className="text-[var(--muted-foreground)]">{timeLabel.format(new Date(c.scheduledAt ?? c.createdAt))}</span>
                 </>
               )}

@@ -56,6 +56,12 @@ const STATEMENTS = [
   // 20261208000000_sms_links
   `CREATE TABLE IF NOT EXISTS "SmsLink" ("code" TEXT NOT NULL, "path" TEXT NOT NULL, "campaignId" TEXT, "clicks" INTEGER NOT NULL DEFAULT 0, "leads" INTEGER NOT NULL DEFAULT 0, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "SmsLink_pkey" PRIMARY KEY ("code"))`,
   `CREATE INDEX IF NOT EXISTS "SmsLink_campaignId_idx" ON "SmsLink"("campaignId")`,
+  // 20261208010000_sms_delivery
+  `ALTER TABLE "SmsLog" ADD COLUMN IF NOT EXISTS "delivery" INTEGER`,
+  `ALTER TABLE "SmsLog" ADD COLUMN IF NOT EXISTS "deliveryCheckedAt" TIMESTAMP(3)`,
+  `ALTER TABLE "SmsCampaign" ADD COLUMN IF NOT EXISTS "recIds" TEXT NOT NULL DEFAULT '[]'`,
+  `ALTER TABLE "SmsCampaign" ADD COLUMN IF NOT EXISTS "deliveries" TEXT NOT NULL DEFAULT '{}'`,
+  `ALTER TABLE "SmsCampaign" ADD COLUMN IF NOT EXISTS "deliveryCheckedAt" TIMESTAMP(3)`,
 ];
 
 export async function ensureSchema() {

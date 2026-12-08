@@ -102,15 +102,28 @@ async function sendTemplate(to: string, bodyId: number, args: readonly string[])
   const data = await call('BaseServiceNumber', { to, bodyId: String(bodyId), text: args.map(cleanArg).join(';') });
   // موفق: Value شناسه پیامک است (بیش از ۱۵ رقم)؛ در غیر این صورت کد خطا
   const value = String(data.Value ?? '');
-  if (!/^\d{15,}$/.test(value)) throw apiError(data);
+  if (!isRecId(value)) throw apiError(data);
   return value;
 }
 
-/** متن آزاد از خط اختصاصی به حداکثر ۱۰۰ شماره در یک درخواست؛ خروجی: شناسه ارسال */
-export async function sendText(to: readonly string[], from: string, text: string): Promise<string> {
+/** شناسه ارسال ملی پیامک (recId) عددی بلند است؛ کد خطا یک تا سه رقم */
+export const isRecId = (value: string) => /^\d{15,}$/.test(value);
+
+/** متن آزاد از خط اختصاصی به حداکثر ۱۰۰ شماره در یک درخواست؛ خروجی: شناسه‌های ارسال (recId) که ملی پیامک برگرداند */
+export async function sendText(to: readonly string[], from: string, text: string): Promise<string[]> {
   const data = await call('SendSMS', { to: to.join(','), from, text, isFlash: 'false' });
-  if (data.RetStatus !== 1) throw apiError(data);
-  return String(data.Value ?? '');
+  // RetStatus=1 با Value کد خطا هم برمی‌گردد (مثلاً «11» = ارسال نشد) — آن را موفق حساب نکن
+  const value = String(data.Value ?? '');
+  if (data.RetStatus !== 1 || Object.hasOwn(ERRORS, value)) throw apiError(data);
+  return value.split(',').map((id) => id.trim()).filter(isRecId);
+}
+
+/** وضعیت تحویل یک پیامک با شناسه ارسالش (کدهای SMS_DELIVERY در sms-config) */
+export async function getDelivery(recId: string): Promise<number> {
+  const data = await call('GetDeliveries2', { recId });
+  const code = Number(data.Value);
+  if (data.RetStatus !== 1 || !Number.isInteger(code)) throw apiError(data);
+  return code;
 }
 
 /** اعتبار باقی‌مانده پنل (همان عددی که پنل ملی پیامک نشان می‌دهد) */
@@ -156,7 +169,7 @@ export async function deliver(kind: SmsTemplateKey, to: string, args: readonly s
   try {
     const id = bodyId
       ? await sendTemplate(mobile, bodyId, args)
-      : await sendText([mobile], cfg.line, fillTemplate(kind, args.map(cleanArg)));
+      : ((await sendText([mobile], cfg.line, fillTemplate(kind, args.map(cleanArg))))[0] ?? '');
     await log({ kind, to: mobile, ok: true, ref, detail: id });
   } catch (error) {
     await log({ kind, to: mobile, ok: false, ref, detail: errorText(error) });
@@ -246,7 +259,7 @@ export async function sendTest(to: string, kind: SmsTemplateKey | 'line'): Promi
 
   if (!config.line) throw new SmsError('خط اختصاصی تنظیم نشده است');
   try {
-    const id = await sendText([mobile], config.line, `پیام آزمایشی پنل پیامک ${siteConfig.name}`);
+    const [id = ''] = await sendText([mobile], config.line, `پیام آزمایشی پنل پیامک ${siteConfig.name}`);
     await log({ kind: 'test', to: mobile, ok: true, ref: 'test', detail: id });
   } catch (error) {
     await log({ kind: 'test', to: mobile, ok: false, ref: 'test', detail: errorText(error) });

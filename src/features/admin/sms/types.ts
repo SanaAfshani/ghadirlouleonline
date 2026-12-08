@@ -1,4 +1,4 @@
-import type { SmsConfig } from '@/shared/lib/sms-config';
+import type { SmsConfig, SmsDeliveryGroup } from '@/shared/lib/sms-config';
 
 /** خروجی GET /api/admin/sms */
 export type SmsCampaignRow = {
@@ -15,9 +15,21 @@ export type SmsCampaignRow = {
   finishedAt: string | null;
   /** لینک کوتاه همین ارسال و آمارش؛ null = بدون لینک */
   link: { path: string; clicks: number; leads: number } | null;
+  /** خلاصه وضعیت تحویل گیرنده‌ها؛ null = شناسه ارسالی ثبت نشده */
+  delivery: Record<SmsDeliveryGroup, number> | null;
 };
 
-export type SmsLogRow = { id: string; kind: string; to: string; ok: boolean; ref: string; detail: string; createdAt: string };
+export type SmsLogRow = {
+  id: string;
+  kind: string;
+  to: string;
+  ok: boolean;
+  ref: string;
+  detail: string;
+  createdAt: string;
+  /** کد وضعیت تحویل (SMS_DELIVERY)؛ null = هنوز گزارشی نیامده */
+  delivery: number | null;
+};
 
 export type SmsStatus = {
   configured: boolean;
@@ -29,6 +41,14 @@ export type SmsStatus = {
   customers: number;
   campaigns: SmsCampaignRow[];
   logs: SmsLogRow[];
+};
+
+/** رنگ وضعیت تحویل در گزارش‌ها */
+export const deliveryTone: Record<SmsDeliveryGroup, string> = {
+  delivered: 'text-emerald-700 dark:text-emerald-400',
+  failed: 'text-red-600 dark:text-red-400',
+  blacklist: 'text-amber-700 dark:text-amber-400',
+  pending: 'text-[var(--muted-foreground)]',
 };
 
 export const card = 'bg-[var(--card)] border border-[var(--border)] rounded-2xl';
