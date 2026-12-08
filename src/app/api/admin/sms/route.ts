@@ -9,7 +9,7 @@ import { SMS_CONFIG_KEY, validateSmsConfig } from '@/shared/lib/sms-config';
 
 const CAMPAIGN_FIELDS = {
   id: true, text: true, total: true, sent: true, failed: true, status: true, error: true,
-  createdAt: true, scheduledAt: true, finishedAt: true, recIds: true, deliveries: true,
+  createdAt: true, scheduledAt: true, finishedAt: true, recIds: true, deliveries: true, bulkStatus: true, target: true,
 } as const;
 
 /**

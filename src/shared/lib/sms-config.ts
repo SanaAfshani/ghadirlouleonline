@@ -71,6 +71,38 @@ export const OPT_OUT = 'لغو11';
 export const MAX_CAMPAIGN_RECIPIENTS = 5000;
 export const MAX_CAMPAIGN_TEXT = 500;
 
+/** سقف تعداد یک ارسال تصادفی از بانک شماره ملی پیامک */
+export const MAX_BULK_COUNT = 100_000;
+
+/**
+ * بازه پیش‌شماره ارسال تصادفی (rangeFrom/rangeTo در AddBulk: شش رقم اول موبایل بدون صفر، مثل 912280).
+ * تعداد شماره‌های هر بازه پیش از ارسال از ملی پیامک (GetBulkCount) پرسیده و نشان داده می‌شود.
+ */
+export const BULK_RANGES = {
+  all: { label: 'همه اپراتورها', from: '900000', to: '999999' },
+  mci: { label: 'همراه اول', from: '910000', to: '919999' },
+  irancell: { label: 'ایرانسل', from: '930000', to: '939999' },
+  rightel: { label: 'رایتل', from: '920000', to: '922999' },
+} as const;
+
+export type BulkRangeKey = keyof typeof BULK_RANGES;
+export const isBulkRange = (value: unknown): value is BulkRangeKey => typeof value === 'string' && Object.hasOwn(BULK_RANGES, value);
+
+/** وضعیت ارسال تصادفی در ملی پیامک (GetBulkStatus)؛ ۰ تا ۲ هنوز تمام نشده */
+export const BULK_STATUS: Record<number, string> = {
+  0: 'منتظر تأیید ملی پیامک',
+  1: 'منتظر زمان ارسال',
+  2: 'در حال ارسال',
+  3: 'ارسال شد',
+  4: 'ارسال نشد',
+  5: 'انصراف از ارسال',
+  6: 'حذف شد',
+  7: 'تأیید نشد',
+};
+export const isBulkPending = (status: number | null) => status === null || status <= 2;
+/** ارسالی که هنوز شروع نشده با RemoveBulk لغو می‌شود */
+export const isBulkCancelable = (status: number | null) => status === null || status <= 1;
+
 /**
  * وضعیت تحویل ملی پیامک (GetDeliveries2) و گروه نمایشی آن در پنل:
  * delivered رسید، failed نرسید، blacklist لیست سیاه، pending هنوز گزارش نهایی نیامده (دوباره پرسیده می‌شود)

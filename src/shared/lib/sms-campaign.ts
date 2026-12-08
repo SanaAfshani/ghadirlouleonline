@@ -3,10 +3,16 @@ import type { Prisma } from '@/generated/prisma/client';
 import { FATAL_SMS_ERRORS, SmsError, getSmsConfig, isSmsConfigured, sendText } from '@/shared/lib/sms';
 import { newLinkCode } from '@/shared/lib/sms-links';
 import { refreshDeliveries } from '@/shared/lib/sms-delivery';
+import { addBulk, getBulkCount, getBulkStatus, removeBulk } from '@/shared/lib/sms-bulk';
 import {
+  BULK_RANGES,
+  MAX_BULK_COUNT,
   MAX_CAMPAIGN_RECIPIENTS,
   MAX_CAMPAIGN_TEXT,
   composeCampaignText,
+  isBulkCancelable,
+  isBulkPending,
+  isBulkRange,
   normalizeMobile,
   parseMobileList,
   parseSitePath,
@@ -64,9 +70,66 @@ function parseSchedule(value: unknown): Date | null | string {
   return date;
 }
 
-/** ثبت ارسال گروهی تازه (فوری یا زمان‌دار)؛ رشته = پیام خطا برای ادمین */
+type BulkTarget = { branch: number; range: keyof typeof BULK_RANGES; count: number; target: string };
+
+/** گیرنده تصادفی از بانک شماره: { branch, range, count, target }؛ رشته = پیام خطا */
+function parseBulk(value: unknown): BulkTarget | string {
+  if (!value || typeof value !== 'object') return 'منطقه ارسال تصادفی نامعتبر است';
+  const { branch, range, count, target } = value as Record<string, unknown>;
+  if (!Number.isInteger(branch) || (branch as number) <= 0) return 'منطقه ارسال را انتخاب کنید';
+  if (!isBulkRange(range)) return 'اپراتور نامعتبر است';
+  if (!Number.isInteger(count) || (count as number) < 1) return 'تعداد گیرنده را وارد کنید';
+  if ((count as number) > MAX_BULK_COUNT) return `حداکثر ${MAX_BULK_COUNT} گیرنده در هر ارسال تصادفی`;
+  const label = typeof target === 'string' ? target.trim().slice(0, 200) : '';
+  return { branch: branch as number, range, count: count as number, target: `${label} · ${BULK_RANGES[range].label}` };
+}
+
+/**
+ * ارسال تصادفی از بانک شماره ملی پیامک: ملی پیامک خودش شماره‌ها را برمی‌دارد و بعد از تأییدش در زمان ارسال می‌فرستد.
+ * اول ردیف ثبت می‌شود و بعد AddBulk — تا ارسالی در ملی پیامک بی‌ردیف (و بی‌امکان لغو از پنل) نماند.
+ */
+async function createBulkCampaign(
+  bulk: BulkTarget,
+  data: { text: string; createdBy: string },
+  line: string,
+  sendAt: Date,
+  addLink: (tx: Prisma.TransactionClient, campaignId: string) => unknown,
+): Promise<{ id: string; scheduled: boolean } | string> {
+  const range = BULK_RANGES[bulk.range];
+  const available = await getBulkCount(bulk.branch, range.from, range.to);
+  if (bulk.count > available) return `در این منطقه و اپراتور فقط ${available} شماره هست`;
+
+  const campaign = await prisma.$transaction(async (tx) => {
+    const row = await tx.smsCampaign.create({
+      data: { ...data, total: bulk.count, status: 'BULK', target: bulk.target, scheduledAt: sendAt },
+      select: { id: true },
+    });
+    await addLink(tx, row.id);
+    return row;
+  });
+  try {
+    const bulkId = await addBulk({
+      from: line,
+      branch: bulk.branch,
+      title: bulk.target,
+      message: data.text,
+      rangeFrom: range.from,
+      rangeTo: range.to,
+      sendAt,
+      count: bulk.count,
+    });
+    await prisma.smsCampaign.update({ where: { id: campaign.id }, data: { bulkId, bulkStatus: 0 } });
+    return { id: campaign.id, scheduled: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await prisma.smsCampaign.update({ where: { id: campaign.id }, data: { status: 'FAILED', error: message, finishedAt: new Date() } });
+    return message;
+  }
+}
+
+/** ثبت ارسال گروهی تازه (فوری یا زمان‌دار، به فهرست شماره‌ها یا تصادفی از بانک شماره)؛ رشته = پیام خطا برای ادمین */
 export async function createCampaign(
-  input: { text: unknown; includeCustomers: unknown; manual: unknown; scheduledAt?: unknown; link?: unknown },
+  input: { text: unknown; includeCustomers: unknown; manual: unknown; scheduledAt?: unknown; link?: unknown; bulk?: unknown },
   createdBy: string,
 ): Promise<{ id: string; scheduled: boolean } | string> {
   const text = typeof input.text === 'string' ? input.text.trim() : '';
@@ -81,22 +144,30 @@ export async function createCampaign(
   const config = await getSmsConfig();
   if (!config.line) return 'برای ارسال گروهی ابتدا خط اختصاصی را در تنظیمات وارد کنید';
 
+  // لینک کوتاه همراه همان ارسال ساخته می‌شود تا کلیک و درخواست‌ها در گزارش همان ارسال بیاید
+  const code = linkPath ? newLinkCode() : null;
+  const finalText = composeCampaignText(text, code ? shortLinkUrl(code) : null);
+  const addLink = (tx: Prisma.TransactionClient, campaignId: string) =>
+    code && linkPath ? tx.smsLink.create({ data: { code, path: linkPath, campaignId } }) : null;
+
+  if (input.bulk != null) {
+    const bulk = parseBulk(input.bulk);
+    if (typeof bulk === 'string') return bulk;
+    return createBulkCampaign(bulk, { text: finalText, createdBy }, config.line, scheduledAt ?? new Date(), addLink);
+  }
+
   const manual = typeof input.manual === 'string' ? parseMobileList(input.manual).valid : [];
   const customers = input.includeCustomers === true ? await customerMobiles() : [];
   const recipients = [...new Set([...customers, ...manual])];
   if (!recipients.length) return 'هیچ گیرنده معتبری انتخاب نشده است';
   if (recipients.length > MAX_CAMPAIGN_RECIPIENTS) return `حداکثر ${MAX_CAMPAIGN_RECIPIENTS} گیرنده در هر ارسال`;
 
-  // لینک کوتاه همراه همان ارسال ساخته می‌شود تا کلیک و درخواست‌ها در گزارش همان ارسال بیاید
-  const code = linkPath ? newLinkCode() : null;
   const data = {
-    text: composeCampaignText(text, code ? shortLinkUrl(code) : null),
+    text: finalText,
     recipients: JSON.stringify(recipients),
     total: recipients.length,
     createdBy,
   };
-  const addLink = (tx: Prisma.TransactionClient, campaignId: string) =>
-    code && linkPath ? tx.smsLink.create({ data: { code, path: linkPath, campaignId } }) : null;
 
   if (scheduledAt) {
     return prisma.$transaction(async (tx) => {
@@ -119,6 +190,14 @@ export async function createCampaign(
 
 /** لغو ارسال زمان‌داری که هنوز شروع نشده؛ false = پیدا نشد یا دیگر زمان‌دار نیست */
 export async function cancelCampaign(id: string): Promise<boolean> {
+  const campaign = await prisma.smsCampaign.findUnique({ where: { id }, select: { status: true, bulkId: true, bulkStatus: true } });
+  if (campaign?.status === 'BULK') {
+    if (!campaign.bulkId || !isBulkCancelable(campaign.bulkStatus)) return false;
+    // خطای ملی پیامک (مثلاً ارسال همین حالا شروع شده) به ادمین نشان داده می‌شود
+    await removeBulk(campaign.bulkId);
+    await prisma.smsCampaign.update({ where: { id }, data: { status: 'CANCELED', bulkStatus: 6, finishedAt: new Date() } });
+    return true;
+  }
   const { count } = await prisma.smsCampaign.updateMany({
     where: { id, status: 'SCHEDULED' },
     data: { status: 'CANCELED', finishedAt: new Date() },
@@ -148,6 +227,37 @@ async function claimDueCampaign(): Promise<string | null> {
   });
 }
 
+/** ارسال تصادفی بیش از این مدت پیگیری نمی‌شود (ملی پیامک تأیید یا ردش کرده) */
+const BULK_TRACK_MS = 30 * 86_400_000;
+const BULK_CHECKS_PER_TICK = 10;
+
+/** وضعیت و آمار ارسال‌های تصادفیِ هنوز تمام‌نشده از ملی پیامک (GetBulkStatus) */
+async function refreshBulkCampaigns() {
+  const campaigns = await prisma.smsCampaign.findMany({
+    where: {
+      status: 'BULK',
+      bulkId: { not: null },
+      createdAt: { gte: new Date(Date.now() - BULK_TRACK_MS) },
+      OR: [{ bulkStatus: null }, { bulkStatus: { lte: 2 } }],
+    },
+    orderBy: { createdAt: 'desc' },
+    take: BULK_CHECKS_PER_TICK,
+    select: { id: true, bulkId: true },
+  });
+  for (const c of campaigns) {
+    if (c.bulkId === null) continue;
+    try {
+      const { status, sent, failed } = await getBulkStatus(c.bulkId);
+      await prisma.smsCampaign.update({
+        where: { id: c.id },
+        data: { bulkStatus: status, sent, failed, ...(!isBulkPending(status) && { finishedAt: new Date() }) },
+      });
+    } catch (error) {
+      console.warn(`[sms] bulk status ${c.bulkId} failed:`, error);
+    }
+  }
+}
+
 /** ارسال‌های زمان‌دارِ موعدرسیده، یکی پس از دیگری به ترتیب زمان */
 export async function runDueCampaigns() {
   for (let id = await claimDueCampaign(); id; id = await claimDueCampaign()) await runCampaign(id);
@@ -167,6 +277,7 @@ export function startSmsScheduler() {
     try {
       await expireStaleCampaigns();
       await runDueCampaigns();
+      await refreshBulkCampaigns();
       await refreshDeliveries();
     } catch (error) {
       console.error('[sms] scheduler tick failed:', error);

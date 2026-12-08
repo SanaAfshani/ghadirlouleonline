@@ -7,7 +7,7 @@ export type SmsCampaignRow = {
   total: number;
   sent: number;
   failed: number;
-  status: 'SCHEDULED' | 'SENDING' | 'DONE' | 'FAILED' | 'CANCELED';
+  status: 'SCHEDULED' | 'SENDING' | 'DONE' | 'FAILED' | 'CANCELED' | 'BULK';
   error: string;
   createdAt: string;
   /** ارسال زمان‌دار؛ null = فوری */
@@ -15,6 +15,9 @@ export type SmsCampaignRow = {
   finishedAt: string | null;
   /** لینک کوتاه همین ارسال و آمارش؛ null = بدون لینک */
   link: { path: string; clicks: number; leads: number } | null;
+  /** ارسال تصادفی از بانک شماره: وضعیت در ملی پیامک (BULK_STATUS) و شرح منطقه */
+  bulkStatus: number | null;
+  target: string;
   /** خلاصه وضعیت تحویل گیرنده‌ها؛ null = شناسه ارسالی ثبت نشده */
   delivery: Record<SmsDeliveryGroup, number> | null;
 };

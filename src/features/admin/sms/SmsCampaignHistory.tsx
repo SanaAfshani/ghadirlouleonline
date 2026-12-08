@@ -6,15 +6,26 @@ import toast from 'react-hot-toast';
 import { cn, faDigits, safeDecode } from '@/shared/lib/utils';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { faDateLong } from '@/shared/lib/jalali';
+import { BULK_STATUS, isBulkCancelable, isBulkPending } from '@/shared/lib/sms-config';
 import { deliveryTone, timeLabel, type SmsCampaignRow } from './types';
 
-const STATUS: Record<SmsCampaignRow['status'], { label: string; cls: string }> = {
+const STATUS: Record<Exclude<SmsCampaignRow['status'], 'BULK'>, { label: string; cls: string }> = {
   SCHEDULED: { label: 'زمان‌دار', cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
   CANCELED: { label: 'لغو شد', cls: 'bg-[var(--muted)] text-[var(--muted-foreground)]' },
   SENDING: { label: 'در حال ارسال', cls: 'bg-blue-500/10 text-blue-700 dark:text-blue-400' },
   DONE: { label: 'ارسال شد', cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
   FAILED: { label: 'متوقف شد', cls: 'bg-red-500/10 text-red-700 dark:text-red-400' },
 };
+
+/** برچسب وضعیت هر ارسال؛ ارسال تصادفی وضعیتش را از ملی پیامک می‌گیرد */
+function statusOf(c: SmsCampaignRow): { label: string; cls: string } {
+  if (c.status !== 'BULK') return STATUS[c.status] ?? { label: c.status, cls: STATUS.FAILED.cls };
+  const label = BULK_STATUS[c.bulkStatus ?? 0] ?? `کد ${c.bulkStatus}`;
+  if (isBulkPending(c.bulkStatus)) return { label, cls: STATUS.SCHEDULED.cls };
+  return { label, cls: c.bulkStatus === 3 ? STATUS.DONE.cls : c.bulkStatus === 4 || c.bulkStatus === 7 ? STATUS.FAILED.cls : STATUS.CANCELED.cls };
+}
+
+const canCancel = (c: SmsCampaignRow) => c.status === 'SCHEDULED' || (c.status === 'BULK' && isBulkCancelable(c.bulkStatus));
 
 /** ارسال‌های زمان‌دار در انتظار (با لغو) و ارسال‌های اخیر با آمار کلیک و درخواست لینک کوتاه */
 export function SmsCampaignHistory({ campaigns, onChanged }: { campaigns: SmsCampaignRow[]; onChanged: () => void }) {
@@ -23,8 +34,8 @@ export function SmsCampaignHistory({ campaigns, onChanged }: { campaigns: SmsCam
 
   const cancel = async (c: SmsCampaignRow) => {
     const ok = await confirm({
-      title: 'لغو ارسال زمان‌دار',
-      message: `ارسال ${c.scheduledAt ? faDateLong(c.scheduledAt) : ''} به ${faDigits(c.total)} شماره لغو می‌شود.`,
+      title: c.status === 'BULK' ? 'لغو ارسال تصادفی' : 'لغو ارسال زمان‌دار',
+      message: `ارسال ${c.scheduledAt ? faDateLong(c.scheduledAt) : ''} به ${faDigits(c.total)} شماره${c.target ? ` (${c.target})` : ''} لغو می‌شود.`,
       confirmLabel: 'لغو ارسال',
       cancelLabel: 'بازگشت',
       tone: 'danger',
@@ -36,7 +47,7 @@ export function SmsCampaignHistory({ campaigns, onChanged }: { campaigns: SmsCam
       const res = await fetch(`/api/admin/sms/campaigns/${encodeURIComponent(c.id)}`, { method: 'DELETE' });
       const json = await res.json();
       if (!json.success) toast.error(json.error || 'لغو نشد');
-      else toast.success('ارسال زمان‌دار لغو شد');
+      else toast.success('ارسال لغو شد');
       onChanged();
     } catch {
       toast.error('خطا در ارتباط با سرور');
@@ -55,6 +66,7 @@ export function SmsCampaignHistory({ campaigns, onChanged }: { campaigns: SmsCam
           <li key={c.id} className="p-3 sm:p-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-start">
             <div className="min-w-0">
               <p className="text-sm leading-7 whitespace-pre-wrap break-words line-clamp-3">{c.text}</p>
+              {c.target && <p className="mt-1 text-xs font-bold">تصادفی: {c.target}</p>}
               {c.error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{c.error}</p>}
               {c.link && (
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs num">
@@ -68,8 +80,8 @@ export function SmsCampaignHistory({ campaigns, onChanged }: { campaigns: SmsCam
               )}
             </div>
             <div className="flex flex-wrap sm:flex-col sm:items-end gap-x-3 gap-y-1 text-xs num">
-              <span className={cn('rounded-full px-2 py-0.5 font-bold', (STATUS[c.status] ?? STATUS.FAILED).cls)}>{STATUS[c.status]?.label ?? c.status}</span>
-              {c.status === 'SCHEDULED' ? (
+              <span className={cn('rounded-full px-2 py-0.5 font-bold', statusOf(c).cls)}>{statusOf(c).label}</span>
+              {canCancel(c) ? (
                 <>
                   <span className="font-bold">{c.scheduledAt ? faDateLong(c.scheduledAt) : '—'}</span>
                   <span>{faDigits(c.total)} گیرنده</span>

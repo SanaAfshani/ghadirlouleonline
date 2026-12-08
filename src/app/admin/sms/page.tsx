@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, KeyRound, Loader2, RefreshCw, Wallet, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn, faDigits } from '@/shared/lib/utils';
-import { SMS_DELIVERY, SMS_TEMPLATES, deliveryGroup, type SmsTemplateKey } from '@/shared/lib/sms-config';
+import { SMS_DELIVERY, SMS_TEMPLATES, deliveryGroup, isBulkPending, type SmsTemplateKey } from '@/shared/lib/sms-config';
 import { SmsSettingsCard } from '@/features/admin/sms/SmsSettingsCard';
 import { SmsCampaignCard } from '@/features/admin/sms/SmsCampaignCard';
 import { card, deliveryTone, timeLabel, type SmsLogRow, type SmsStatus } from '@/features/admin/sms/types';
@@ -58,7 +58,8 @@ export default function AdminSmsPage() {
   }, [apply]);
 
   const sending = status?.campaigns.some((c) => c.status === 'SENDING') ?? false;
-  const waiting = status?.campaigns.some((c) => c.status === 'SCHEDULED') ?? false;
+  // ارسال تصادفی تا تأیید و پایانش در ملی پیامک (زمان‌بند سرور هر دقیقه وضعیتش را می‌پرسد)
+  const waiting = status?.campaigns.some((c) => c.status === 'SCHEDULED' || (c.status === 'BULK' && isBulkPending(c.bulkStatus))) ?? false;
   const pollMs = sending ? POLL_MS : waiting ? SCHEDULED_POLL_MS : null;
   useEffect(() => {
     if (!pollMs) return;

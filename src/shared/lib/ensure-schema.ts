@@ -62,6 +62,10 @@ const STATEMENTS = [
   `ALTER TABLE "SmsCampaign" ADD COLUMN IF NOT EXISTS "recIds" TEXT NOT NULL DEFAULT '[]'`,
   `ALTER TABLE "SmsCampaign" ADD COLUMN IF NOT EXISTS "deliveries" TEXT NOT NULL DEFAULT '{}'`,
   `ALTER TABLE "SmsCampaign" ADD COLUMN IF NOT EXISTS "deliveryCheckedAt" TIMESTAMP(3)`,
+  // 20261208020000_sms_bulk
+  `ALTER TABLE "SmsCampaign" ADD COLUMN IF NOT EXISTS "bulkId" INTEGER`,
+  `ALTER TABLE "SmsCampaign" ADD COLUMN IF NOT EXISTS "bulkStatus" INTEGER`,
+  `ALTER TABLE "SmsCampaign" ADD COLUMN IF NOT EXISTS "target" TEXT NOT NULL DEFAULT ''`,
 ];
 
 export async function ensureSchema() {

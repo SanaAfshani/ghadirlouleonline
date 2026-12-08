@@ -255,7 +255,7 @@ model SmsCampaign {
   total       Int
   sent        Int       @default(0)
   failed      Int       @default(0)
-  /// SCHEDULED | SENDING | DONE | FAILED | CANCELED
+  /// SCHEDULED | SENDING | DONE | FAILED | CANCELED | BULK (ارسال تصادفی از بانک شماره ملی پیامک — وضعیتش در bulkStatus)
   status      String    @default("SENDING")
   error       String    @default("")
   createdBy   String    @default("")
@@ -270,6 +270,11 @@ model SmsCampaign {
   /// وضعیت تحویل هر recId: JSON { [recId]: کد SMS_DELIVERY } — lib/sms-delivery.ts
   deliveries        String    @default("{}")
   deliveryCheckedAt DateTime?
+  /// ارسال تصادفی (AddBulk، lib/sms-bulk.ts): شناسه ارسال و وضعیت آن در ملی پیامک (BULK_STATUS در sms-config)
+  bulkId            Int?
+  bulkStatus        Int?
+  /// شرح گیرنده‌های ارسال تصادفی برای پنل، مثل «خراسان رضوی › مشهد · همه اپراتورها»
+  target            String    @default("")
 
   @@index([createdAt])
   @@index([status, scheduledAt])
