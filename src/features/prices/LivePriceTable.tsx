@@ -123,7 +123,7 @@ type Props = {
 
 const tehranDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' });
 
-function Change({ price, previous }: { price: number | null; previous: number | null }) {
+export function Change({ price, previous }: { price: number | null; previous: number | null }) {
   const locale = useLocale();
   const t = messages[locale];
   if (price == null || previous == null || previous === price) return null;
@@ -433,7 +433,7 @@ export function LivePriceTable({ initial, productIds, limit, showProduct = false
                         onClick={() => showChart(r)}
                         aria-label={fill(t.chartAria, { item: itemLabel(r, locale) })}
                         title={t.chartTitle}
-                        className="inline-grid place-items-center w-9 h-9 rounded-xl text-[var(--muted-foreground)] hover:text-[var(--accent-text)] hover:bg-[var(--muted)] transition-colors"
+                        className="inline-grid place-items-center w-9 h-9 rounded-xl border border-[var(--border)] text-[var(--accent-text)] hover:border-[var(--accent)] hover:bg-[var(--muted)] transition-colors"
                       >
                         <ChartLine className="w-4.5 h-4.5" />
                       </button>
@@ -489,9 +489,11 @@ export function LivePriceTable({ initial, productIds, limit, showProduct = false
                     <button
                       onClick={() => showChart(r)}
                       aria-label={fill(t.chartAria, { item: itemLabel(r, locale) })}
-                      className="grid place-items-center w-10 h-10 rounded-xl border border-[var(--border)] text-[var(--muted-foreground)] active:scale-95 transition-transform"
+                      className="h-10 px-3 rounded-xl border border-[var(--border)] text-[var(--accent-text)] text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition-transform"
                     >
                       <ChartLine className="w-4.5 h-4.5" />
+                      {/* موبایل سرستون «نمودار» ندارد — بدون متن، آیکن به چشم نمی‌آمد */}
+                      <span aria-hidden>{t.chart}</span>
                     </button>
                   )}
                   <button

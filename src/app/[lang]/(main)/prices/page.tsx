@@ -7,6 +7,7 @@ import { JsonLd } from '@/shared/ui/JsonLd';
 import { PageHero } from '@/shared/ui/PageHero';
 import { LivePriceTable } from '@/features/prices/LivePriceTable';
 import { MarketStatus } from '@/features/prices/MarketStatus';
+import { RecentPriceChanges } from '@/features/prices/RecentPriceChanges';
 import { PricesEmptyState } from '@/features/prices/PricesEmptyState';
 import { absoluteUrl, breadcrumbSchema } from '@/shared/lib/seo';
 import { Reveal } from '@/shared/ui/Reveal';
@@ -108,6 +109,8 @@ export default async function PricesPage({ params }: Props) {
                 })}
               </p>
             </div>
+
+            <RecentPriceChanges board={board} />
 
             {/* پرش سریع — در موبایل زیر هدر می‌چسبد */}
             <nav aria-label={t.groupsNav} className="sticky top-[var(--nav-height)] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-3 mb-6 bg-[var(--background)]/90 backdrop-blur-xl border-b border-[var(--border)]">
