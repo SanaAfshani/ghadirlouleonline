@@ -9,10 +9,14 @@ import { ProductLinesSection } from '@/widgets/home/ProductLinesSection';
 import { ServicesSection } from '@/widgets/home/ServicesSection';
 import { FactorySection } from '@/widgets/home/FactorySection';
 import { BlogPreview } from '@/widgets/home/BlogPreview';
+import { TrustSection } from '@/widgets/home/TrustSection';
+import { localizeProject } from '@/features/projects/localize';
 import { SeoContent } from '@/widgets/home/SeoContent';
 import {
   getNavCategories,
   getPublishedBlogPosts,
+  getPublishedProjects,
+  getPublishedTestimonials,
   getSiteSettingsMap,
 } from '@/shared/lib/data';
 import { mergeSiteSettings } from '@/shared/lib/site-settings';
@@ -23,7 +27,7 @@ import { absoluteUrl, localBusinessSchema, organizationSchema, websiteSchema } f
 import { localizePath } from '@/shared/i18n/config';
 import { localeAlternates, resolveLocale } from '@/shared/i18n/server';
 import { getSection } from '@/shared/content/server';
-import { homeBlog, homeFactory, homeHero, homePrices, homeProductLines, homeSeo, homeServices } from '@/shared/content/pages/home';
+import { homeBlog, homeFactory, homeHero, homePrices, homeProductLines, homeSeo, homeServices, homeTrust } from '@/shared/content/pages/home';
 import { ogImage } from '@/shared/lib/og-image';
 import { blurDataUrls } from '@/shared/lib/image-blur';
 
@@ -51,7 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function HomePage({ params }: Props) {
   const locale = await resolveLocale(params);
-  const [categories, board, posts, rawSettings, hero, prices, productLines, services, blog, factory] = await Promise.all([
+  const [categories, board, posts, rawSettings, hero, prices, productLines, services, blog, factory, trust, projects, testimonials] = await Promise.all([
     getNavCategories(locale),
     getPriceBoard(locale),
     getPublishedBlogPosts({ limit: 3 }),
@@ -62,8 +66,18 @@ export default async function HomePage({ params }: Props) {
     getSection(homeServices, locale),
     getSection(homeBlog, locale),
     getSection(homeFactory, locale),
+    getSection(homeTrust, locale),
+    getPublishedProjects(),
+    getPublishedTestimonials(),
   ]);
   const settings = mergeSiteSettings(rawSettings, locale);
+  // کارت پروژه بدون عکس خالی می‌ماند؛ ویژه‌ها از getPublishedProjects اول می‌آیند
+  const trustProjects = projects.filter((p) => p.images.length > 0).slice(0, 3).map((p) => localizeProject(p, locale));
+  // نظر ترجمه‌نشده در /en متن فارسی می‌داد — فقط ترجمه‌شده‌ها
+  const trustTestimonials = testimonials
+    .map((t) => localizeRecord(t, locale, 'content'))
+    .filter((t) => t.translated)
+    .slice(0, 3);
   // پیش‌نمایش محو عکس‌های اسلایدر داخل HTML — هرو تا رسیدن عکس اصلی تیره و خالی نمی‌ماند
   const heroBlurs = await blurDataUrls(settings.heroSlides.map((slide) => slide.image));
 
@@ -78,6 +92,9 @@ export default async function HomePage({ params }: Props) {
       <ProductLinesSection categories={categories} content={productLines} locale={locale} />
       {/* خدمات انیمیشن ورود خودش را دارد، پس Reveal نمی‌گیرد */}
       <ServicesSection content={services} />
+      <Reveal>
+        <TrustSection projects={trustProjects} testimonials={trustTestimonials} content={trust} locale={locale} />
+      </Reveal>
       <Reveal>
         <BlogPreview posts={posts.map((post) => localizeRecord(post, locale, 'title'))} content={blog} locale={locale} />
       </Reveal>

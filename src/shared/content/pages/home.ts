@@ -183,6 +183,32 @@ export const homeServices = defineSection({
   },
 });
 
+export const homeTrust = defineSection({
+  key: 'home.trust',
+  title: 'پروژه‌ها و نظر مشتریان',
+  description: 'پروژه‌های منتشرشده دارای عکس (اول ویژه‌ها، حداکثر ۳) و نظرهای منتشرشده مشتریان خودکار نمایش داده می‌شوند. بدون پروژه و نظر، این بخش دیده نمی‌شود.',
+  fields: {
+    eyebrow: { type: 'text', label: 'برچسب کوچک' },
+    title: { type: 'text', label: 'عنوان' },
+    allLabel: { type: 'text', label: 'لینک «همه پروژه‌ها»' },
+    testimonialsTitle: { type: 'text', label: 'عنوان نظر مشتریان' },
+  },
+  defaults: {
+    fa: {
+      eyebrow: 'پروژه‌های اجراشده',
+      title: 'لوله‌های ما در پروژه‌های واقعی',
+      allLabel: 'همه پروژه‌ها',
+      testimonialsTitle: 'تجربه پیمانکاران و کارفرمایان',
+    },
+    en: {
+      eyebrow: 'Completed projects',
+      title: 'Our pipes on real job sites',
+      allLabel: 'All projects',
+      testimonialsTitle: 'What contractors and clients say',
+    },
+  },
+});
+
 export const homeBlog = defineSection({
   key: 'home.blog',
   title: 'مجله (آخرین مقالات)',
@@ -291,5 +317,5 @@ export const homePage: ContentPage = {
   key: 'home',
   title: 'صفحه اصلی',
   path: '/',
-  sections: [homeSeo, homeHero, homePrices, homeProductLines, homeServices, homeBlog, homeFactory],
+  sections: [homeSeo, homeHero, homePrices, homeProductLines, homeServices, homeTrust, homeBlog, homeFactory],
 };
