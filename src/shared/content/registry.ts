@@ -8,6 +8,7 @@ import { faqPage } from './pages/faq';
 import { searchPage } from './pages/search';
 import { productsPage } from './pages/products';
 import { pricesPage, trackPage } from './pages/prices';
+import { calculatorPage } from './pages/calculator';
 import { servicesPage } from './pages/services';
 import { contactPage } from './pages/contact';
 import { projectInquiryPage } from './pages/project-inquiry';
@@ -24,6 +25,7 @@ export const CONTENT_PAGES: ContentPage[] = [
   productsPage,
   catalogsPage,
   pricesPage,
+  calculatorPage,
   trackPage,
   aboutPage,
   factoryPage,

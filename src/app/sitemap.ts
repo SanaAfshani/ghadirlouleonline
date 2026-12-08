@@ -53,6 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...localized(baseUrl, '/', { lastModified: pricesModified, changeFrequency: 'daily', priority: 1, images: imgs(['/images/site/hero-v3-wm.webp', '/images/site/factory-aerial-wm.webp', '/images/site/factory-entrance-wm.webp']) }),
     ...localized(baseUrl, '/products', { lastModified: latestProduct, changeFrequency: 'daily', priority: 0.9 }),
     ...localized(baseUrl, '/prices', { lastModified: pricesModified, changeFrequency: 'daily', priority: 0.9 }),
+    ...localized(baseUrl, '/calculator', { lastModified: pricesModified, changeFrequency: 'daily', priority: 0.7 }),
     ...localized(baseUrl, '/about', { changeFrequency: 'monthly', priority: 0.7 }),
     // جایگاه «نماینده رسمی» برای سئوی برند مهم است
     ...localized(baseUrl, '/official-representative', { changeFrequency: 'yearly', priority: 0.8, images: imgs(['/images/site/representation-certificate.webp']) }),

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Link } from '@/shared/i18n/Link';
 import { m as motion } from 'framer-motion';
 import {
-  BookOpen, Check, ChevronLeft, Clock, Download, FileText, Headphones, ListChecks, MessageCircle, Phone, ShieldCheck, Table2,
+  BookOpen, Calculator, Check, ChevronLeft, Clock, Download, FileText, Headphones, ListChecks, MessageCircle, Phone, ShieldCheck, Table2,
 } from 'lucide-react';
 import type { Product } from '@/shared/types';
 import type { ProductListItem } from '@/shared/lib/serializers';
@@ -83,6 +83,7 @@ const messages = defineMessages({
     tabCatalog: 'کاتالوگ',
     tabFaq: 'سوالات متداول',
     priceTableTitle: 'جدول قیمت {name}',
+    calculatorLink: 'محاسبه هزینه لوله پروژه با متراژ',
     tableCaption: 'قیمت {name}',
     overviewTitle: 'معرفی {name}',
     specsTitle: 'مشخصات فنی',
@@ -133,6 +134,7 @@ const messages = defineMessages({
     tabCatalog: 'Catalogue',
     tabFaq: 'FAQ',
     priceTableTitle: '{name} price table',
+    calculatorLink: 'Calculate your project’s pipe cost by length',
     tableCaption: '{name} prices',
     overviewTitle: 'About {name}',
     specsTitle: 'Technical specifications',
@@ -588,6 +590,12 @@ export function ProductDetailView({ product, specs, copy, snNote, related = [], 
                 <p className="mt-3 text-xs leading-6 text-[var(--muted-foreground)] num">
                   <LtrCodes text={snNote} />
                 </p>
+              )}
+              {/* لوله‌ها متری قیمت دارند و ماشین‌حساب فقط همین دو دسته را دارد */}
+              {(product.category.slug === 'corrugated-pipes' || product.category.slug === 'spiral-pipes') && (
+                <Link href="/calculator" className="mt-4 h-11 px-4 rounded-xl border border-[var(--border)] text-sm font-bold inline-flex items-center gap-2 text-[var(--accent-text)] hover:border-[var(--accent)]">
+                  <Calculator className="w-4 h-4" /> {t.calculatorLink}
+                </Link>
               )}
             </section>
           )}
