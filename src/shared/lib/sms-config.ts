@@ -75,14 +75,17 @@ export const MAX_CAMPAIGN_TEXT = 500;
 export const MAX_BULK_COUNT = 100_000;
 
 /**
- * بازه پیش‌شماره ارسال تصادفی (rangeFrom/rangeTo در AddBulk: شش رقم اول موبایل بدون صفر، مثل 912280).
- * تعداد شماره‌های هر بازه پیش از ارسال از ملی پیامک (GetBulkCount) پرسیده و نشان داده می‌شود.
+ * بازه پیش‌شماره ارسال تصادفی (rangeFrom/rangeTo در AddBulk/GetBulkCount: شش رقم اول موبایل بدون صفر).
+ * هر ارسال فقط یک بازه پیوسته می‌گیرد و هر اپراتور دو بازه دارد، پس اپراتورها به همان دو بازه جدا شده‌اند.
+ * با حساب واقعی روی خراسان رضوی بررسی شد (۱۴۰۵/۰۹/۱۸): مجموع بازه‌ها با «همه» برابر است و 0941 خالی است.
  */
 export const BULK_RANGES = {
   all: { label: 'همه اپراتورها', from: '900000', to: '999999' },
-  mci: { label: 'همراه اول', from: '910000', to: '919999' },
-  irancell: { label: 'ایرانسل', from: '930000', to: '939999' },
-  rightel: { label: 'رایتل', from: '920000', to: '922999' },
+  mci91: { label: 'همراه اول ۰۹۱', from: '910000', to: '919999' },
+  mci99: { label: 'همراه اول ۰۹۹', from: '990000', to: '994999' },
+  irancell93: { label: 'ایرانسل ۰۹۳', from: '930000', to: '939999' },
+  irancell90: { label: 'ایرانسل ۰۹۰', from: '900000', to: '905999' },
+  rightel: { label: 'رایتل ۰۹۲', from: '920000', to: '922999' },
 } as const;
 
 export type BulkRangeKey = keyof typeof BULK_RANGES;

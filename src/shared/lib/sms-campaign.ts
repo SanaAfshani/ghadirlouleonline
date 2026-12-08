@@ -96,7 +96,8 @@ async function createBulkCampaign(
   addLink: (tx: Prisma.TransactionClient, campaignId: string) => unknown,
 ): Promise<{ id: string; scheduled: boolean } | string> {
   const range = BULK_RANGES[bulk.range];
-  const available = await getBulkCount(bulk.branch, range.from, range.to);
+  const available = await getBulkCount(bulk.branch, range.from, range.to).catch(() => null);
+  if (available === null) return 'ملی پیامک برای این شاخه تعداد نمی‌دهد؛ یکی از زیرشاخه‌ها (مثلاً یک استان) را انتخاب کنید';
   if (bulk.count > available) return `در این منطقه و اپراتور فقط ${available} شماره هست`;
 
   const campaign = await prisma.$transaction(async (tx) => {

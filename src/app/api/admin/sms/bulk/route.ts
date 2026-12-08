@@ -22,7 +22,14 @@ export async function GET(request: NextRequest) {
       if (!Number.isInteger(branch) || branch <= 0 || !isBulkRange(range)) {
         return NextResponse.json({ success: false, error: 'منطقه یا اپراتور نامعتبر است' }, { status: 400 });
       }
-      const count = await getBulkCount(branch, BULK_RANGES[range].from, BULK_RANGES[range].to);
+      const count = await getBulkCount(branch, BULK_RANGES[range].from, BULK_RANGES[range].to).catch((error: unknown) => {
+        if (error instanceof SmsError) return null;
+        throw error;
+      });
+      // ملی پیامک برای شاخه‌های مادرِ بزرگ (مثل «بانک استانهای کشور») خطای ۵۰۰ می‌دهد؛ روی زیرشاخه کار می‌کند
+      if (count === null) {
+        return NextResponse.json({ success: false, error: 'ملی پیامک برای این شاخه تعداد نمی‌دهد؛ یکی از زیرشاخه‌ها (مثلاً یک استان) را انتخاب کنید' }, { status: 502 });
+      }
       return NextResponse.json({ success: true, data: { count } });
     }
 

@@ -106,7 +106,8 @@ export function SmsBulkTarget({ value, onChange }: { value: BulkChoice; onChange
                     <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--muted-foreground)]" aria-hidden />
                     <span className="truncate">{b.name}</span>
                   </span>
-                  <span className="text-xs text-[var(--muted-foreground)] num shrink-0">{faDigits(b.count.toLocaleString('en-US'))}</span>
+                  {/* شاخه مادر گاهی تعداد ۰ دارد ولی زیرشاخه‌هایش پرند — ۰ نشان داده نمی‌شود */}
+                  {b.count > 0 && <span className="text-xs text-[var(--muted-foreground)] num shrink-0">{faDigits(b.count.toLocaleString('en-US'))}</span>}
                 </button>
               </li>
             ))}
