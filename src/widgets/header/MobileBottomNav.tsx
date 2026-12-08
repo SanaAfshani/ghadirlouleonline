@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { m as motion } from 'framer-motion';
-import { Headphones, Home, LayoutGrid, Phone, Tag } from 'lucide-react';
+import { Headphones, LayoutGrid, MessageCircle, Phone, Tag } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useSiteSettings } from '@/shared/providers/SiteSettingsProvider';
 import { useConsult } from '@/features/consult/ConsultProvider';
@@ -12,12 +12,12 @@ import { defineMessages } from '@/shared/i18n/messages';
 import { splitLocalePath } from '@/shared/i18n/config';
 
 const messages = defineMessages({
-  fa: { nav: 'ناوبری پایین', home: 'خانه', products: 'محصولات', prices: 'قیمت روز', call: 'تماس تلفنی', consultLabel: 'درخواست مشاوره', consult: 'مشاوره' },
-  en: { nav: 'Bottom navigation', home: 'Home', products: 'Products', prices: 'Prices', call: 'Call us', consultLabel: 'Request a consultation', consult: 'Advice' },
+  fa: { nav: 'ناوبری پایین', whatsapp: 'واتس‌اپ', products: 'محصولات', prices: 'قیمت روز', call: 'تماس تلفنی', consultLabel: 'درخواست مشاوره', consult: 'مشاوره' },
+  en: { nav: 'Bottom navigation', whatsapp: 'WhatsApp', products: 'Products', prices: 'Prices', call: 'Call us', consultLabel: 'Request a consultation', consult: 'Advice' },
 });
 
+/** «خانه» اینجا نیست — لوگوی هدر به خانه می‌برد؛ جایش واتس‌اپ است تا تماس، واتس‌اپ و مشاوره در همه صفحه‌ها دم دست باشد */
 const ITEMS = [
-  { href: '/', label: 'home', icon: Home },
   { href: '/products', label: 'products', icon: LayoutGrid },
   null, // جای دکمه تماس وسط
   { href: '/prices', label: 'prices', icon: Tag },
@@ -30,12 +30,12 @@ export function MobileBottomNav() {
   // مسیر بدون پیشوند /en
   const { path: pathname } = splitLocalePath(usePathname());
   const t = useMessages(messages);
-  const { phoneHref } = useSiteSettings();
+  const { phoneHref, whatsappUrl } = useSiteSettings();
   const { open } = useConsult();
 
   if (PRODUCT_DETAIL.test(pathname)) return null;
 
-  const active = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const active = (href: string) => pathname.startsWith(href);
 
   return (
     <nav
@@ -43,6 +43,10 @@ export function MobileBottomNav() {
       className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-[var(--ink)] border-t border-white/10 pb-[env(safe-area-inset-bottom)] print:hidden"
     >
       <div className="relative mx-auto max-w-md h-[64px] grid grid-cols-5 items-stretch">
+        <a href={whatsappUrl} target="_blank" rel="noopener" className="flex flex-col items-center justify-center gap-1">
+          <MessageCircle className="w-[22px] h-[22px] text-[#25D366]" />
+          <span className="text-[10.5px] font-bold text-slate-400">{t.whatsapp}</span>
+        </a>
         {ITEMS.map((item) =>
           item === null ? (
             <div key="call" className="flex justify-center items-start">
