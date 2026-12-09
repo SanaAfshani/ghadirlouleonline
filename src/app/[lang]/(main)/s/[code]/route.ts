@@ -6,15 +6,18 @@ type Props = { params: Promise<{ lang: string; code: string }> };
 /**
  * لینک کوتاه پیامک‌های ارسال گروهی: /s/<code> → صفحه‌ای از سایت که ادمین انتخاب کرده (shared/lib/sms-links).
  * مقصد همیشه مسیر داخلی ذخیره‌شده است (نه ورودی آدرس)، پس ریدایرکت باز نیست. لینک ناموجود → صفحه اول.
+ * ریدایرکت نسبی است: این route بعد از بازنویسی زبان در proxy اجرا می‌شود و request.url آدرس داخلی سرور است
+ * (روی Runflare ‏https://localhost:3000)؛ اسلش‌های اول یکی می‌شوند تا «//دامنه» به سایت دیگری نرود.
  */
-export async function GET(request: NextRequest, { params }: Props) {
+export async function GET(_request: NextRequest, { params }: Props) {
   const { code } = await params;
   const path = await recordSmsClick(code).catch((error) => {
     console.error('[sms] link click failed:', error);
     return null;
   });
 
-  const response = NextResponse.redirect(new URL(path ?? '/', request.url));
+  const location = (path ?? '/').replace(/^\/+/, '/');
+  const response = new NextResponse(null, { status: 307, headers: { Location: location } });
   if (path) {
     response.cookies.set(SMS_REF_COOKIE, code, {
       maxAge: SMS_REF_MAX_AGE,
