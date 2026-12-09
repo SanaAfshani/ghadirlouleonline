@@ -9,12 +9,12 @@ import { SMS_CONFIG_KEY, validateSmsConfig } from '@/shared/lib/sms-config';
 
 const CAMPAIGN_FIELDS = {
   id: true, text: true, total: true, sent: true, failed: true, status: true, error: true,
-  createdAt: true, scheduledAt: true, finishedAt: true, recIds: true, deliveries: true, bulkStatus: true, target: true,
+  createdAt: true, scheduledAt: true, finishedAt: true, recIds: true, deliveries: true, target: true,
 } as const;
 
 /**
- * وضعیت پنل پیامک: اتصال و اعتبار ملی پیامک، تنظیمات، تعداد مشتری‌ها، ارسال‌های گروهی و گزارش پیام‌ها.
- * ?credit=0 اعتبار را از ملی پیامک نمی‌پرسد (پیگیری پیشرفت ارسال گروهی هر چند ثانیه).
+ * وضعیت پنل پیامک: اتصال و اعتبار sms.ir، تنظیمات، تعداد مشتری‌ها، ارسال‌های گروهی و گزارش پیام‌ها.
+ * ?credit=0 اعتبار را از sms.ir نمی‌پرسد (پیگیری پیشرفت ارسال گروهی هر چند ثانیه).
  */
 export async function GET(request: NextRequest) {
   const auth = requireSuperAdmin(request);
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
       ]).then(([scheduled, recent]) => [...scheduled, ...recent]),
       prisma.smsLog.findMany({ orderBy: { createdAt: 'desc' }, take: 50 }),
       withCredit
-        ? getCredit().then((value) => ({ value, error: null }), (error: unknown) => ({ value: null, error: error instanceof Error ? error.message : 'خطای ملی پیامک' }))
+        ? getCredit().then((value) => ({ value, error: null }), (error: unknown) => ({ value: null, error: error instanceof Error ? error.message : 'خطای sms.ir' }))
         : null,
     ]);
 

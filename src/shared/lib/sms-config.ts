@@ -3,65 +3,72 @@ import { latinDigits } from '@/shared/lib/utils';
 
 /**
  * تعریف‌های پنل پیامک که سرور (lib/sms.ts) و صفحه «پیامک» ادمین هر دو لازم دارند — بدون وابستگی سرور.
- * نام کاربری و کلید وب‌سرویس ملی پیامک فقط در متغیرهای محیطی سرور است؛ این‌جا فقط تنظیمات قابل‌ویرایش در پنل.
+ * کلید API سامانه sms.ir فقط در متغیر محیطی سرور است (SMSIR_API_KEY)؛ این‌جا فقط تنظیمات قابل‌ویرایش در پنل.
  */
 
 const host = new URL(siteConfig.url).host;
 
 /**
- * پیامک‌های خدماتی. متن هر الگو یک بار در پنل ملی پیامک (وب‌سرویس خدماتی اشتراکی) ثبت و تأیید می‌شود و یک کد (bodyId)
- * می‌گیرد که در پنل ادمین وارد می‌شود؛ بعد از آن از خط خدماتی می‌رود و به شماره‌هایی که تبلیغ را بسته‌اند هم می‌رسد.
- * بدون کد، اگر خط اختصاصی تنظیم شده باشد همین متن (با متغیرهای پرشده) از آن خط می‌رود.
- * متغیرها {0}، {1}، ... — لینک کامل در متغیر رد می‌شود، پس دامنه در متن خود الگوست.
- * قوانین ملی پیامک برای تأیید الگو: متن تبلیغاتی نباشد، جمله با فعل تمام شود و نام شرکت (یا لینک سایت) در انتهای متن بیاید.
- * لینک فقط با «اینماد ستاره‌دار» پذیرفته می‌شود (الگوی 610622 به همین دلیل رد شد)؛ پس الگوها لینک ندارند و نام سایت داخل جمله است.
- * متن‌ها عیناً همان نسخه ثبت‌شده در پنل ملی پیامک‌اند (کدها: 610622، 610623، 610625، 610628).
+ * پیامک‌های خدماتی. متن هر قالب یک بار در پنل sms.ir (برنامه‌نویسان ← لیست قالب‌ها) ثبت و تأیید می‌شود و یک شناسه (templateId)
+ * می‌گیرد که در پنل ادمین وارد می‌شود؛ بعد از آن با /send/verify از خط خدماتی می‌رود و به شماره‌هایی که تبلیغ را بسته‌اند هم می‌رسد.
+ * بدون شناسه، اگر خط اختصاصی تنظیم شده باشد همین متن (با متغیرهای پرشده) از آن خط می‌رود.
+ * متغیرها #NAME# به ترتیب params؛ مقدار هر متغیر در sms.ir حداکثر ۲۵ نویسه است (خطای 113) — sms.ts کوتاهش می‌کند.
+ * لینک کامل در متغیر نمی‌آید، پس دامنه در متن خود قالب است.
  */
 export const SMS_TEMPLATES = {
   adminConsult: {
     label: 'درخواست مشاوره / پیام تماس',
     to: 'مدیر',
-    text: `مدیر گرامی، درخواست «{2}» از طرف {0} با شماره {1} در سایت ${siteConfig.name} ثبت شد. لطفاً پیگیری فرمایید.`,
+    params: ['NAME', 'MOBILE', 'SUBJECT'],
+    text: `مدیر گرامی، درخواست «#SUBJECT#» از طرف #NAME# با شماره #MOBILE# در سایت ${siteConfig.name} ثبت شد. لطفاً پیگیری فرمایید.`,
     sample: ['علی رضایی', '09120000000', 'درخواست مشاوره'],
   },
   adminNewQuote: {
     label: 'درخواست پیش‌فاکتور',
     to: 'مدیر',
-    text: `مدیر گرامی، درخواست پیش‌فاکتور {0} از طرف {1} با شماره {2} در سایت ${siteConfig.name} ثبت شد. لطفاً بررسی و صادر فرمایید.`,
+    params: ['NUMBER', 'NAME', 'MOBILE'],
+    text: `مدیر گرامی، درخواست پیش‌فاکتور #NUMBER# از طرف #NAME# با شماره #MOBILE# در سایت ${siteConfig.name} ثبت شد. لطفاً بررسی و صادر فرمایید.`,
     sample: ['Q-1405-0001', 'علی رضایی', '09120000000'],
   },
   quoteReceived: {
     label: 'ثبت درخواست پیش‌فاکتور',
     to: 'مشتری',
-    text: `{0} عزیز، سلام\nدرخواست پیش‌فاکتور شما با شماره {1} در ${siteConfig.name} ثبت شد. کارشناسان ما به‌زودی آن را بررسی می‌کنند و با شما تماس می‌گیرند.`,
+    params: ['NAME', 'NUMBER'],
+    text: `#NAME# عزیز، سلام\nدرخواست پیش‌فاکتور شما با شماره #NUMBER# در ${siteConfig.name} ثبت شد. کارشناسان ما به‌زودی آن را بررسی می‌کنند و با شما تماس می‌گیرند.`,
     sample: ['علی رضایی', 'Q-1405-0001'],
   },
   quoteIssued: {
     label: 'صدور پیش‌فاکتور',
     to: 'مشتری',
-    text: `{0} عزیز، پیش‌فاکتور {1} شما در ${siteConfig.name} آماده شد. برای مشاهده و دریافت آن روی لینک زیر بزنید.\n${host}/q/s/{2}`,
+    params: ['NAME', 'NUMBER', 'CODE'],
+    text: `#NAME# عزیز، پیش‌فاکتور #NUMBER# شما در ${siteConfig.name} آماده شد. برای مشاهده و دریافت آن روی لینک زیر بزنید.\n${host}/q/s/#CODE#`,
     sample: ['علی رضایی', 'Q-1405-0001', 'a1b2c3'],
   },
   orderStatus: {
     label: 'تغییر مرحله سفارش',
     to: 'مشتری',
-    text: `مشتری گرامی، وضعیت سفارش {0} شما در ${siteConfig.name} به «{1}» تغییر کرد. از اعتماد شما سپاسگزاریم.`,
+    params: ['NUMBER', 'STEP'],
+    text: `مشتری گرامی، وضعیت سفارش #NUMBER# شما در ${siteConfig.name} به «#STEP#» تغییر کرد. از اعتماد شما سپاسگزاریم.`,
     sample: ['Q-1405-0001', 'در حال بارگیری'],
   },
-} as const satisfies Record<string, { label: string; to: string; text: string; sample: readonly string[] }>;
+} as const satisfies Record<string, { label: string; to: string; params: readonly string[]; text: string; sample: readonly string[] }>;
 
 export type SmsTemplateKey = keyof typeof SMS_TEMPLATES;
 export const SMS_TEMPLATE_KEYS = Object.keys(SMS_TEMPLATES) as SmsTemplateKey[];
 
-/** ردیف تنظیمات پیامک در SiteSettings — از خروجی عمومی /api/settings حذف می‌شود (موبایل مدیر) */
-export const SMS_CONFIG_KEY = 'sms_config';
+/**
+ * ردیف تنظیمات پیامک در SiteSettings — از خروجی عمومی /api/settings حذف می‌شود (موبایل مدیر).
+ * با رفتن از ملی پیامک به sms.ir کلید عوض شد تا کدهای الگوی ملی پیامک به sms.ir فرستاده نشوند؛ ردیف قدیمی هم عمومی نمی‌شود.
+ */
+export const SMS_CONFIG_KEY = 'smsir_config';
+export const PRIVATE_SMS_KEYS = [SMS_CONFIG_KEY, 'sms_config'];
 
 export type SmsConfig = {
   /** موبایل(های) مدیر برای خبر درخواست جدید؛ خالی = SMS_ADMIN_MOBILE یا موبایل تنظیمات سایت */
   adminMobiles: string[];
-  /** خط اختصاصی ملی پیامک (فرستنده ارسال گروهی و پیام بدون الگو) */
+  /** خط اختصاصی sms.ir (فرستنده ارسال گروهی و پیام بدون قالب) */
   line: string;
-  /** کد الگوی تأییدشده هر پیام — ۰ یعنی هنوز ثبت نشده */
+  /** شناسه قالب تأییدشده هر پیام در sms.ir — ۰ یعنی هنوز ثبت نشده */
   templates: Record<SmsTemplateKey, number>;
 };
 
@@ -71,59 +78,18 @@ export const OPT_OUT = 'لغو11';
 export const MAX_CAMPAIGN_RECIPIENTS = 5000;
 export const MAX_CAMPAIGN_TEXT = 500;
 
-/** سقف تعداد یک ارسال تصادفی از بانک شماره ملی پیامک */
-export const MAX_BULK_COUNT = 100_000;
-
 /**
- * بازه پیش‌شماره ارسال تصادفی (rangeFrom/rangeTo در AddBulk/GetBulkCount: شش رقم اول موبایل بدون صفر).
- * هر ارسال فقط یک بازه پیوسته می‌گیرد و هر اپراتور دو بازه دارد، پس اپراتورها به همان دو بازه جدا شده‌اند.
- * با حساب واقعی روی خراسان رضوی بررسی شد (۱۴۰۵/۰۹/۱۸): مجموع بازه‌ها با «همه» برابر است و 0941 خالی است.
- */
-export const BULK_RANGES = {
-  all: { label: 'همه اپراتورها', from: '900000', to: '999999' },
-  mci91: { label: 'همراه اول ۰۹۱', from: '910000', to: '919999' },
-  mci99: { label: 'همراه اول ۰۹۹', from: '990000', to: '994999' },
-  irancell93: { label: 'ایرانسل ۰۹۳', from: '930000', to: '939999' },
-  irancell90: { label: 'ایرانسل ۰۹۰', from: '900000', to: '905999' },
-  rightel: { label: 'رایتل ۰۹۲', from: '920000', to: '922999' },
-} as const;
-
-export type BulkRangeKey = keyof typeof BULK_RANGES;
-export const isBulkRange = (value: unknown): value is BulkRangeKey => typeof value === 'string' && Object.hasOwn(BULK_RANGES, value);
-
-/** وضعیت ارسال تصادفی در ملی پیامک (GetBulkStatus)؛ ۰ تا ۲ هنوز تمام نشده */
-export const BULK_STATUS: Record<number, string> = {
-  0: 'منتظر تأیید ملی پیامک',
-  1: 'منتظر زمان ارسال',
-  2: 'در حال ارسال',
-  3: 'ارسال شد',
-  4: 'ارسال نشد',
-  5: 'انصراف از ارسال',
-  6: 'حذف شد',
-  7: 'تأیید نشد',
-};
-export const isBulkPending = (status: number | null) => status === null || status <= 2;
-/** ارسالی که هنوز شروع نشده با RemoveBulk لغو می‌شود */
-export const isBulkCancelable = (status: number | null) => status === null || status <= 1;
-
-/**
- * وضعیت تحویل ملی پیامک (GetDeliveries2) و گروه نمایشی آن در پنل:
+ * وضعیت تحویل sms.ir (deliveryState در GET /send/{messageId}) و گروه نمایشی آن در پنل:
  * delivered رسید، failed نرسید، blacklist لیست سیاه، pending هنوز گزارش نهایی نیامده (دوباره پرسیده می‌شود)
  */
 export const SMS_DELIVERY: Record<number, { label: string; group: 'delivered' | 'failed' | 'blacklist' | 'pending' }> = {
-  0: { label: 'ارسال‌شده به مخابرات', group: 'pending' },
   1: { label: 'رسیده به گوشی', group: 'delivered' },
   2: { label: 'نرسیده به گوشی', group: 'failed' },
-  3: { label: 'خطای مخابراتی', group: 'failed' },
-  5: { label: 'خطای نامشخص', group: 'failed' },
-  8: { label: 'رسیده به مخابرات', group: 'pending' },
-  16: { label: 'نرسیده به مخابرات', group: 'failed' },
-  35: { label: 'لیست سیاه (دریافت تبلیغ را بسته)', group: 'blacklist' },
-  100: { label: 'نامشخص', group: 'pending' },
-  200: { label: 'ارسال‌شده', group: 'pending' },
-  300: { label: 'فیلتر شد', group: 'failed' },
-  400: { label: 'در صف ارسال', group: 'pending' },
-  500: { label: 'پذیرفته نشد', group: 'failed' },
+  3: { label: 'پردازش در مخابرات', group: 'pending' },
+  4: { label: 'نرسیده به مخابرات', group: 'failed' },
+  5: { label: 'رسیده به مخابرات', group: 'pending' },
+  6: { label: 'خطا در ارسال', group: 'failed' },
+  7: { label: 'لیست سیاه (دریافت تبلیغ را بسته)', group: 'blacklist' },
 };
 
 export type SmsDeliveryGroup = (typeof SMS_DELIVERY)[number]['group'];
@@ -194,7 +160,7 @@ export function validateSmsConfig(input: unknown): SmsConfig | string {
   const templates = emptyTemplates();
   for (const key of SMS_TEMPLATE_KEYS) {
     const value = Number(latinDigits(String(templatesRaw[key] ?? 0)) || 0);
-    if (!Number.isSafeInteger(value) || value < 0) return `کد الگوی «${SMS_TEMPLATES[key].label}» نامعتبر است`;
+    if (!Number.isSafeInteger(value) || value < 0) return `شناسه قالب «${SMS_TEMPLATES[key].label}» نامعتبر است`;
     templates[key] = value;
   }
 
@@ -217,9 +183,13 @@ export function smsParts(text: string): { chars: number; parts: number } {
   return { chars, parts: chars === 0 ? 0 : chars <= single ? 1 : Math.ceil(chars / multi) };
 }
 
-/** متن الگو با متغیرهای پرشده — برای ارسال بدون کد الگو از خط اختصاصی */
+/** متن قالب با متغیرهای پرشده (#NAME# → مقدار هم‌ردیف در params) — برای ارسال بدون شناسه قالب از خط اختصاصی */
 export function fillTemplate(key: SmsTemplateKey, args: readonly string[]): string {
-  return SMS_TEMPLATES[key].text.replace(/\{(\d+)\}/g, (_, i: string) => args[Number(i)] ?? '');
+  const params: readonly string[] = SMS_TEMPLATES[key].params;
+  return SMS_TEMPLATES[key].text.replace(/#([A-Z]+)#/g, (match, name: string) => {
+    const i = params.indexOf(name);
+    return i === -1 ? match : (args[i] ?? '');
+  });
 }
 
 /** طول کد لینک کوتاه ارسال گروهی (/s/<code>) */

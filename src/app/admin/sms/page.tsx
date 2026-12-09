@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, KeyRound, Loader2, RefreshCw, Wallet, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn, faDigits } from '@/shared/lib/utils';
-import { SMS_DELIVERY, SMS_TEMPLATES, deliveryGroup, isBulkPending, type SmsTemplateKey } from '@/shared/lib/sms-config';
+import { SMS_DELIVERY, SMS_TEMPLATES, deliveryGroup, type SmsTemplateKey } from '@/shared/lib/sms-config';
 import { SmsSettingsCard } from '@/features/admin/sms/SmsSettingsCard';
 import { SmsCampaignCard } from '@/features/admin/sms/SmsCampaignCard';
 import { card, deliveryTone, timeLabel, type SmsLogRow, type SmsStatus } from '@/features/admin/sms/types';
 
-/** پیشرفت ارسال گروهی هر چند ثانیه یک بار پرسیده می‌شود (بدون پرسیدن اعتبار از ملی پیامک) */
+/** پیشرفت ارسال گروهی هر چند ثانیه یک بار پرسیده می‌شود (بدون پرسیدن اعتبار از sms.ir) */
 const POLL_MS = 4000;
 /** تا ارسال زمان‌داری در انتظار است، دقیقه‌ای یک بار — تا شروعش (زمان‌بند سرور هر دقیقه) در صفحه دیده شود */
 const SCHEDULED_POLL_MS = 60_000;
@@ -58,8 +58,7 @@ export default function AdminSmsPage() {
   }, [apply]);
 
   const sending = status?.campaigns.some((c) => c.status === 'SENDING') ?? false;
-  // ارسال تصادفی تا تأیید و پایانش در ملی پیامک (زمان‌بند سرور هر دقیقه وضعیتش را می‌پرسد)
-  const waiting = status?.campaigns.some((c) => c.status === 'SCHEDULED' || (c.status === 'BULK' && isBulkPending(c.bulkStatus))) ?? false;
+  const waiting = status?.campaigns.some((c) => c.status === 'SCHEDULED') ?? false;
   const pollMs = sending ? POLL_MS : waiting ? SCHEDULED_POLL_MS : null;
   useEffect(() => {
     if (!pollMs) return;
@@ -85,7 +84,7 @@ export default function AdminSmsPage() {
   }
 
   const blocked = !status.configured
-    ? 'اتصال ملی پیامک روی سرور تنظیم نشده است.'
+    ? 'اتصال sms.ir روی سرور تنظیم نشده است.'
     : !status.config.line
       ? 'برای ارسال گروهی ابتدا خط اختصاصی را در تنظیمات بالا وارد و ذخیره کنید.'
       : null;
@@ -94,7 +93,7 @@ export default function AdminSmsPage() {
     <div className="max-w-5xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">پیامک (ملی پیامک)</h1>
+          <h1 className="text-2xl font-bold">پیامک (sms.ir)</h1>
           <p className="text-[var(--muted-foreground)] text-sm mt-1 leading-7">
             خبر درخواست مشاوره و پیش‌فاکتور به مدیر، پیامک‌های سفارش به مشتری و ارسال گروهی تبلیغاتی
           </p>
@@ -119,7 +118,7 @@ export default function AdminSmsPage() {
           {status.configured ? (
             <p className="mt-2 flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="w-5 h-5" />
-              {status.credit?.error ? 'تنظیم شده، ولی ملی پیامک خطا داد' : 'وصل است'}
+              {status.credit?.error ? 'تنظیم شده، ولی sms.ir خطا داد' : 'وصل است'}
             </p>
           ) : (
             <p className="mt-2 flex items-center gap-1.5 font-bold text-red-700 dark:text-red-400">
@@ -142,12 +141,12 @@ export default function AdminSmsPage() {
         <div className={`${card} p-5 text-sm leading-7 space-y-2`}>
           <p className="font-bold">راه‌اندازی اتصال</p>
           <p>
-            در پنل ملی پیامک از «توسعه دهندگان ← وب سرویس &amp; API» کلید وب‌سرویس بسازید، سپس در تنظیمات سرور این دو متغیر را بگذارید و سرور را دوباره اجرا کنید:
+            در پنل sms.ir از «برنامه‌نویسان ← لیست کلیدهای API ← افزودن کلید جدید» یک کلید بسازید، سپس در تنظیمات سرور این متغیر را بگذارید و سرور را دوباره اجرا کنید:
           </p>
           <pre dir="ltr" className="text-xs bg-[var(--muted)] rounded-lg px-3 py-2 text-left">
-            MELIPAYAMAK_USERNAME=…{'\n'}MELIPAYAMAK_PASSWORD=…
+            SMSIR_API_KEY=…
           </pre>
-          <p className="text-[var(--muted-foreground)]">نام کاربری و کلید فقط روی سرور نگه داشته می‌شوند و در پنل ادمین نمایش داده نمی‌شوند.</p>
+          <p className="text-[var(--muted-foreground)]">کلید API فقط روی سرور نگه داشته می‌شود و در پنل ادمین نمایش داده نمی‌شود.</p>
         </div>
       )}
 

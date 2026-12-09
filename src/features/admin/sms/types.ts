@@ -15,8 +15,7 @@ export type SmsCampaignRow = {
   finishedAt: string | null;
   /** لینک کوتاه همین ارسال و آمارش؛ null = بدون لینک */
   link: { path: string; clicks: number; leads: number } | null;
-  /** ارسال تصادفی از بانک شماره: وضعیت در ملی پیامک (BULK_STATUS) و شرح منطقه */
-  bulkStatus: number | null;
+  /** شرح منطقه ارسال تصادفی قبلی از بانک شماره ملی پیامک (status=BULK)؛ برای ارسال‌های sms.ir خالی */
   target: string;
   /** خلاصه وضعیت تحویل گیرنده‌ها؛ null = شناسه ارسالی ثبت نشده */
   delivery: Record<SmsDeliveryGroup, number> | null;

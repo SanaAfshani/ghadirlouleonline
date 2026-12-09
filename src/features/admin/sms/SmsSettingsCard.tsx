@@ -33,12 +33,12 @@ async function copy(text: string) {
 type Props = {
   config: SmsConfig;
   admins: string[];
-  /** نام کاربری و کلید ملی پیامک روی سرور هست؛ بدون آن آزمایش ممکن نیست */
+  /** کلید API sms.ir روی سرور هست؛ بدون آن آزمایش ممکن نیست */
   configured: boolean;
   onSaved: (config: SmsConfig) => void;
 };
 
-/** موبایل مدیر، خط اختصاصی و کد الگوهای پیامک خدماتی + ارسال آزمایشی */
+/** موبایل مدیر، خط اختصاصی و شناسه قالب‌های پیامک خدماتی + ارسال آزمایشی */
 export function SmsSettingsCard({ config, admins, configured, onSaved }: Props) {
   const [form, setForm] = useState(() => toForm(config));
   const [saving, setSaving] = useState(false);
@@ -123,7 +123,7 @@ export function SmsSettingsCard({ config, admins, configured, onSaved }: Props) 
             className={`${inputCls} h-11`}
           />
           <p className="mt-1.5 text-xs text-[var(--muted-foreground)] leading-6">
-            لازم برای ارسال گروهی. پیام‌های خودکارِ بدون کد الگو هم از همین خط می‌روند.
+            لازم برای ارسال گروهی. پیام‌های خودکارِ بدون شناسه قالب هم از همین خط می‌روند.
           </p>
         </div>
       </div>
@@ -132,8 +132,9 @@ export function SmsSettingsCard({ config, admins, configured, onSaved }: Props) 
         <div>
           <h3 className="font-bold">پیامک‌های خودکار</h3>
           <p className="mt-1 text-xs text-[var(--muted-foreground)] leading-6">
-            متن هر پیام را کپی کنید و در پنل ملی پیامک (وب‌سرویس خدماتی ← الگوها) ثبت کنید؛ بعد از تأیید، کد الگو را این‌جا وارد کنید تا از خط خدماتی برود
-            و به شماره‌هایی که تبلیغ را بسته‌اند هم برسد. بدون کد، اگر خط اختصاصی وارد شده باشد همین متن از آن خط می‌رود؛ وگرنه ارسال نمی‌شود.
+            متن هر پیام را کپی کنید و در پنل sms.ir (برنامه‌نویسان ← لیست قالب‌ها ← افزودن قالب) ثبت کنید؛ متغیرها مثل #NAME# باید عیناً همین نام را داشته باشند.
+            بعد از تأیید، شناسه قالب را این‌جا وارد کنید تا از خط خدماتی برود و به شماره‌هایی که تبلیغ را بسته‌اند هم برسد. بدون شناسه، اگر خط اختصاصی وارد
+            شده باشد همین متن از آن خط می‌رود؛ وگرنه ارسال نمی‌شود.
           </p>
         </div>
         <ul className="grid gap-3">
@@ -152,7 +153,7 @@ export function SmsSettingsCard({ config, admins, configured, onSaved }: Props) 
                       type="button"
                       onClick={() => copy(t.text)}
                       className="shrink-0 h-8 w-8 rounded-lg border border-[var(--border)] flex items-center justify-center hover:border-[var(--accent)]"
-                      aria-label={`کپی متن الگوی ${t.label}`}
+                      aria-label={`کپی متن قالب ${t.label}`}
                     >
                       <Copy className="w-4 h-4" />
                     </button>
@@ -160,7 +161,7 @@ export function SmsSettingsCard({ config, admins, configured, onSaved }: Props) 
                 </div>
                 <div className="flex items-end gap-2 lg:w-56">
                   <div className="flex-1">
-                    <label htmlFor={`sms-tpl-${key}`} className="block text-xs text-[var(--muted-foreground)] mb-1">کد الگو</label>
+                    <label htmlFor={`sms-tpl-${key}`} className="block text-xs text-[var(--muted-foreground)] mb-1">شناسه قالب</label>
                     <input
                       id={`sms-tpl-${key}`}
                       value={form.templates[key]}
@@ -205,7 +206,7 @@ export function SmsSettingsCard({ config, admins, configured, onSaved }: Props) 
         {(!configured || dirty) && (
           <p className="w-full text-xs font-bold text-amber-700 dark:text-amber-400 leading-6">
             {!configured
-              ? 'اتصال ملی پیامک روی سرور برقرار نیست؛ تا کادر «اتصال وب‌سرویس» بالای صفحه «وصل است» نشود، پیامکی ارسال نمی‌شود.'
+              ? 'اتصال sms.ir روی سرور برقرار نیست؛ تا کادر «اتصال وب‌سرویس» بالای صفحه «وصل است» نشود، پیامکی ارسال نمی‌شود.'
               : 'تغییرات ذخیره نشده — برای آزمایش اول دکمه «ذخیره» بالای همین کادر را بزنید.'}
           </p>
         )}

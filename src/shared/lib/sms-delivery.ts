@@ -1,21 +1,20 @@
 import { prisma } from '@/shared/lib/prisma';
-import { getDelivery, isRecId, isSmsConfigured } from '@/shared/lib/sms';
+import { getDelivery, isMessageId, isSmsConfigured } from '@/shared/lib/sms';
 import { SMS_DELIVERY, deliveryGroup, type SmsDeliveryGroup } from '@/shared/lib/sms-config';
 
 /**
- * وضعیت تحویل پیامک‌ها از ملی پیامک (GetDeliveries2) — هر دقیقه از زمان‌بند پیامک (startSmsScheduler).
+ * وضعیت تحویل پیامک‌ها از sms.ir (GET /send/{messageId}) — هر دقیقه از زمان‌بند پیامک (startSmsScheduler).
  * فقط پیامک‌های چند روز اخیر که هنوز گزارش نهایی (رسید / نرسید / لیست سیاه) ندارند پرسیده می‌شوند، با سقف درخواست
- * در هر نوبت تا ارسال گروهی چندهزارتایی وب‌سرویس را پر نکند. هر پیامک یک درخواست است (روش گروهی SOAP برای این
- * حساب ‎-3 برمی‌گرداند).
+ * در هر نوبت تا ارسال گروهی چندهزارتایی API را پر نکند (sms.ir درخواست زیاد را با 429 رد می‌کند).
  */
 
 /** بعد از این مدت دیگر پرسیده نمی‌شود — آخرین وضعیت می‌ماند */
 const TRACK_FOR_MS = 3 * 86_400_000;
-/** ملی پیامک چند ثانیه بعد از ارسال هنوز گزارشی ندارد */
+/** sms.ir چند ثانیه بعد از ارسال هنوز گزارشی ندارد */
 const FIRST_CHECK_MS = 60_000;
 /** فاصله پرسش دوباره پیامکی که گزارشش هنوز نهایی نیست */
 const RECHECK_MS = 5 * 60_000;
-/** سقف درخواست GetDeliveries2 در هر نوبت (دقیقه) و هم‌زمانی آن */
+/** سقف درخواست گزارش در هر نوبت (دقیقه) و هم‌زمانی آن */
 const CHECKS_PER_TICK = 100;
 const CONCURRENCY = 5;
 
@@ -33,7 +32,7 @@ function parseJson<T>(value: string, fallback: T): T {
   }
 }
 
-/** پرسش با هم‌زمانی محدود؛ پرسش ناموفق در نتیجه نیست و نوبت بعد دوباره پرسیده می‌شود */
+/** پرسش با هم‌زمانی محدود؛ پرسش ناموفق یا بی‌گزارش در نتیجه نیست و نوبت بعد دوباره پرسیده می‌شود */
 async function query(recIds: readonly string[]): Promise<Map<string, number>> {
   const result = new Map<string, number>();
   let lastError: unknown = null;
@@ -41,8 +40,8 @@ async function query(recIds: readonly string[]): Promise<Map<string, number>> {
     const batch = recIds.slice(i, i + CONCURRENCY);
     const codes = await Promise.allSettled(batch.map(getDelivery));
     codes.forEach((c, j) => {
-      if (c.status === 'fulfilled') result.set(batch[j], c.value);
-      else lastError = c.reason;
+      if (c.status === 'rejected') lastError = c.reason;
+      else if (c.value !== null) result.set(batch[j], c.value);
     });
   }
   if (lastError) console.warn('[sms] delivery check failed for some messages:', lastError);
@@ -67,7 +66,7 @@ async function refreshLogs(budget: number): Promise<number> {
   });
   if (!logs.length) return 0;
 
-  const recIds = logs.map((l) => l.detail).filter(isRecId);
+  const recIds = logs.map((l) => l.detail).filter(isMessageId);
   const codes = await query(recIds);
   const checkedAt = new Date();
   // ردیف بدون شناسه ارسال هم زمان پرسش می‌گیرد تا هر دقیقه دوباره برداشته نشود

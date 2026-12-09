@@ -3,13 +3,13 @@ import { revalidateLocalized } from '@/shared/i18n/server';
 import { prisma } from '@/shared/lib/prisma';
 import { requireSuperAdmin } from '@/shared/lib/admin-auth';
 import { EDITABLE_SETTING_KEYS } from '@/shared/lib/site-settings';
-import { SMS_CONFIG_KEY } from '@/shared/lib/sms-config';
+import { PRIVATE_SMS_KEYS } from '@/shared/lib/sms-config';
 import { scheduleAutoTranslate } from '@/shared/lib/auto-translate';
 
 export async function GET() {
   try {
     // این خروجی عمومی است؛ تنظیمات پیامک (موبایل مدیر) فقط از /api/admin/sms
-    const settings = await prisma.siteSettings.findMany({ where: { key: { not: SMS_CONFIG_KEY } } });
+    const settings = await prisma.siteSettings.findMany({ where: { key: { notIn: PRIVATE_SMS_KEYS } } });
     const settingsMap = settings.reduce(
       (acc, s) => ({ ...acc, [s.key]: s.value }),
       {} as Record<string, string>

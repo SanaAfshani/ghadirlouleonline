@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CalendarClock, Check, Loader2, Megaphone, Shuffle, Users } from 'lucide-react';
+import { CalendarClock, Check, Loader2, Megaphone, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn, faDigits } from '@/shared/lib/utils';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
@@ -24,7 +24,6 @@ import { ValidUntilField } from '@/features/quotes/ValidUntilField';
 import { SmsContentPicker, isContentSource, type SmsLinkSource } from './SmsContentPicker';
 import { SmsPhonePreview } from './SmsPhonePreview';
 import { SmsCampaignHistory } from './SmsCampaignHistory';
-import { EMPTY_BULK, SmsBulkTarget, bulkTargetLabel, type BulkChoice } from './SmsBulkTarget';
 import { card, inputCls, ltrStyle, type SmsCampaignRow } from './types';
 
 /** ساعت پیش‌فرض ارسال محتوای تازه: فردا ساعت ۱۰ صبح به وقت تهران */
@@ -89,9 +88,6 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
   const [text, setText] = useState(prefill ? contentSmsText(prefill.item.kind, prefill.item.title) : '');
   const [includeCustomers, setIncludeCustomers] = useState(true);
   const [manual, setManual] = useState('');
-  /** list = مشتری‌های سایت و شماره‌های دستی؛ bulk = تصادفی از بانک شماره ملی پیامک */
-  const [audience, setAudience] = useState<'list' | 'bulk'>('list');
-  const [bulk, setBulk] = useState<BulkChoice>(EMPTY_BULK);
   const [mode, setMode] = useState<'now' | 'scheduled'>(prefill ? 'scheduled' : 'now');
   const [scheduledAt, setScheduledAt] = useState<string | null>(prefill?.scheduledAt ?? null);
   const [sending, setSending] = useState(false);
@@ -111,14 +107,10 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
   const finalText = text.trim() ? composeCampaignText(text, linkPath ? SAMPLE_LINK : null) : '';
   const { chars, parts } = smsParts(finalText);
   const list = parseMobileList(manual);
-  const isBulk = audience === 'bulk';
-  const bulkBranch = bulk.path.at(-1) ?? null;
-  const bulkCount = Number(bulk.count);
-  const bulkCountValid = Number.isInteger(bulkCount) && bulkCount > 0 && (bulk.available === null || bulkCount <= bulk.available);
   // سقف تقریبی؛ شماره‌های مشترک دستی و مشتری‌ها در سرور یکی می‌شوند
-  const recipients = isBulk ? (bulkCountValid ? bulkCount : 0) : (includeCustomers ? customers : 0) + list.valid.length;
-  // فقط ارسال فوری از خط خودمان منتظر ارسال در جریان می‌ماند؛ زمان‌دار و تصادفی (صف ملی پیامک) هر وقت ثبت می‌شوند
-  const busy = !scheduled && !isBulk && campaigns.some((c) => c.status === 'SENDING');
+  const recipients = (includeCustomers ? customers : 0) + list.valid.length;
+  // فقط ارسال فوری منتظر ارسال در جریان می‌ماند؛ زمان‌دار هر وقت ثبت می‌شود
+  const busy = !scheduled && campaigns.some((c) => c.status === 'SENDING');
 
   // قالب‌های متن همین نوع محتوا (یا عمومی برای لینک دلخواه / بدون لینک)
   const templateKind = contentSource ? source : null;
@@ -153,12 +145,6 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
         ? 'لینک دلخواه درست نیست'
         : !text.trim()
           ? 'متن پیامک خالی است'
-          : isBulk && !bulkBranch
-            ? 'منطقه ارسال تصادفی را انتخاب کنید'
-          : isBulk && bulk.available === null
-            ? 'در حال شمارش شماره‌های منطقه…'
-          : isBulk && !bulkCountValid
-            ? `تعداد گیرنده باید بین ۱ و ${faDigits(bulk.available ?? 0)} باشد`
           : !recipients
             ? 'گیرنده‌ای انتخاب نشده'
             : scheduled && !scheduledAt
@@ -166,15 +152,10 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
               : null;
 
   const start = async () => {
-    const target = bulkTargetLabel(bulk.path);
-    const cost = isBulk
-      ? `به ${faDigits(recipients)} شماره تصادفی در ${target}، هر پیام ${faDigits(parts)} بخش (حدود ${faDigits(recipients * parts)} پیامک از اعتبار پنل، با تعرفه ارسال منطقه‌ای ملی پیامک).`
-      : `به حداکثر ${faDigits(recipients)} شماره، هر پیام ${faDigits(parts)} بخش (حدود ${faDigits(recipients * parts)} پیامک از اعتبار پنل).`;
+    const cost = `به حداکثر ${faDigits(recipients)} شماره، هر پیام ${faDigits(parts)} بخش (حدود ${faDigits(recipients * parts)} پیامک از اعتبار پنل).`;
     const ok = await confirm({
-      title: isBulk ? 'ارسال تصادفی از بانک شماره' : scheduled ? 'زمان‌بندی ارسال گروهی' : 'ارسال گروهی پیامک',
-      message: isBulk
-        ? `${scheduled && scheduledAt ? `${faDateLong(scheduledAt)} ` : ''}${cost} ملی پیامک اول متن را بررسی و تأیید می‌کند؛ تا شروع ارسال از تاریخچه پایین قابل لغو است.`
-        : scheduled && scheduledAt ? `${faDateLong(scheduledAt)} ${cost} تا پیش از آن زمان می‌توانید لغوش کنید.` : `${cost} ارسال برگشت‌پذیر نیست.`,
+      title: scheduled ? 'زمان‌بندی ارسال گروهی' : 'ارسال گروهی پیامک',
+      message: scheduled && scheduledAt ? `${faDateLong(scheduledAt)} ${cost} تا پیش از آن زمان می‌توانید لغوش کنید.` : `${cost} ارسال برگشت‌پذیر نیست.`,
       confirmLabel: scheduled ? 'زمان‌بندی' : 'ارسال',
     });
     if (!ok) return;
@@ -184,23 +165,15 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
       const res = await fetch('/api/admin/sms/campaigns', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text,
-          link,
-          includeCustomers,
-          manual,
-          scheduledAt: scheduled ? scheduledAt : null,
-          bulk: isBulk && bulkBranch ? { branch: bulkBranch.id, range: bulk.range, count: bulkCount, target } : null,
-        }),
+        body: JSON.stringify({ text, link, includeCustomers, manual, scheduledAt: scheduled ? scheduledAt : null }),
       });
       const json = await res.json();
       if (!json.success) return toast.error(json.error || 'ارسال ثبت نشد');
-      toast.success(isBulk ? 'ارسال تصادفی ثبت شد؛ منتظر تأیید ملی پیامک' : scheduled ? 'ارسال زمان‌دار ثبت شد' : 'ارسال گروهی شروع شد');
+      toast.success(scheduled ? 'ارسال زمان‌دار ثبت شد' : 'ارسال گروهی شروع شد');
       setSelected(null);
       setCustomLink('');
       setText('');
       setManual('');
-      setBulk((prev) => ({ ...prev, count: '' }));
       setScheduledAt(null);
       onStarted();
     } catch {
@@ -289,56 +262,28 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
           </Step>
 
           <Step n={3} title="گیرنده‌ها">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="نوع گیرنده‌ها">
-              {(['list', 'bulk'] as const).map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  onClick={() => setAudience(a)}
-                  aria-pressed={audience === a}
-                  className={cn(
-                    'h-10 px-4 rounded-xl text-sm font-bold flex items-center gap-1.5',
-                    audience === a ? 'bg-[var(--foreground)] text-[var(--background)]' : 'bg-[var(--muted)] text-[var(--muted-foreground)]',
-                  )}
-                >
-                  {a === 'list' ? <Users className="w-4 h-4" /> : <Shuffle className="w-4 h-4" />}
-                  {a === 'list' ? 'مشتری‌ها و شماره‌های من' : 'تصادفی از بانک شماره'}
-                </button>
-              ))}
-            </div>
-            {isBulk ? (
-              <>
-                <p className="text-xs text-[var(--muted-foreground)] leading-6">
-                  ملی پیامک از بانک شماره همان منطقه و اپراتور به تعداد دلخواه، تصادفی می‌فرستد (شماره‌ها به سایت داده نمی‌شوند). هر ارسال اول باید تأیید ملی پیامک را بگیرد.
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" checked={includeCustomers} onChange={(e) => setIncludeCustomers(e.target.checked)} className="w-4 h-4 accent-[var(--accent)]" />
+              مشتری‌های سایت (فرم مشاوره/تماس و پیش‌فاکتور) — <span className="num font-bold">{faDigits(customers)}</span> شماره
+            </label>
+            <div>
+              <label htmlFor="sms-campaign-manual" className="block text-xs text-[var(--muted-foreground)] mb-1">شماره‌های دیگر (هر خط یک شماره)</label>
+              <textarea
+                id="sms-campaign-manual"
+                value={manual}
+                onChange={(e) => setManual(e.target.value)}
+                rows={3}
+                placeholder="09..."
+                style={ltrStyle}
+                className={`${inputCls} py-2.5 leading-7 resize-y text-sm`}
+              />
+              {manual.trim() && (
+                <p className="mt-1 text-xs text-[var(--muted-foreground)] num">
+                  {faDigits(list.valid.length)} شماره معتبر
+                  {list.invalid > 0 && <span className="text-red-600 dark:text-red-400"> · {faDigits(list.invalid)} نامعتبر (ارسال نمی‌شود)</span>}
                 </p>
-                <SmsBulkTarget value={bulk} onChange={setBulk} />
-              </>
-            ) : (
-              <>
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" checked={includeCustomers} onChange={(e) => setIncludeCustomers(e.target.checked)} className="w-4 h-4 accent-[var(--accent)]" />
-                  مشتری‌های سایت (فرم مشاوره/تماس و پیش‌فاکتور) — <span className="num font-bold">{faDigits(customers)}</span> شماره
-                </label>
-                <div>
-                  <label htmlFor="sms-campaign-manual" className="block text-xs text-[var(--muted-foreground)] mb-1">شماره‌های دیگر (هر خط یک شماره)</label>
-                  <textarea
-                    id="sms-campaign-manual"
-                    value={manual}
-                    onChange={(e) => setManual(e.target.value)}
-                    rows={3}
-                    placeholder="09..."
-                    style={ltrStyle}
-                    className={`${inputCls} py-2.5 leading-7 resize-y text-sm`}
-                  />
-                  {manual.trim() && (
-                    <p className="mt-1 text-xs text-[var(--muted-foreground)] num">
-                      {faDigits(list.valid.length)} شماره معتبر
-                      {list.invalid > 0 && <span className="text-red-600 dark:text-red-400"> · {faDigits(list.invalid)} نامعتبر (ارسال نمی‌شود)</span>}
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
+              )}
+            </div>
           </Step>
 
           <Step n={4} title="زمان ارسال" hint="بهترین زمان: شنبه تا چهارشنبه، ۹ تا ۱۲ یا ۱۶ تا ۱۹.">
