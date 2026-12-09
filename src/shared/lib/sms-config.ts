@@ -175,9 +175,10 @@ export function withOptOut(text: string): string {
 
 /**
  * تعداد بخش (هزینه) هر پیامک: متن فارسی (یونی‌کد) ۷۰ نویسه در پیامک تک‌بخشی و ۶۷ در هر بخش پیامک چندبخشی؛ متن لاتین ۱۶۰ و ۱۵۳.
+ * نویسه‌ها مثل اپراتور شمرده می‌شوند (واحد UTF-16): هر ایموجی دو نویسه است — همان شمارش پنل sms.ir.
  */
 export function smsParts(text: string): { chars: number; parts: number } {
-  const chars = [...text].length;
+  const chars = text.length;
   const unicode = /[^\x00-\x7F]/.test(text);
   const [single, multi] = unicode ? [70, 67] : [160, 153];
   return { chars, parts: chars === 0 ? 0 : chars <= single ? 1 : Math.ceil(chars / multi) };
@@ -226,47 +227,55 @@ export function parseSitePath(input: string): string | null {
 export type SmsTextTemplate = { id: string; label: string; text: (title: string) => string };
 
 const brand = siteConfig.name;
+const phone = siteConfig.phone;
+/**
+ * الگوی متن‌های پیشنهادی (همان قالب پیامک‌های ارسال‌شده به مشهد و گرمسار): سلام، معرفی برند، پیشنهاد، دعوت به تماس با شماره.
+ * لینک کوتاه (اگر انتخاب شده) و «لغو11» را composeCampaignText بعد از متن اضافه می‌کند.
+ */
+const hello = 'سلام! 👋';
+const representative = `${brand}، نماینده انحصاری قدیر لوله پاسارگاد`;
+const callUs = `برای دریافت مشاوره رایگان و اطلاع از قیمت‌ها، با ما تماس بگیرید:\n📞 ${phone}`;
 
 /**
  * محتوایی که در «سازنده پیامک» از سایت انتخاب و معرفی می‌شود، با چند قالب متن برای هر کدام.
- * متن‌ها کوتاه‌اند تا با لینک کوتاه و «لغو11» در حدود ۲ بخش بمانند؛ ادمین بعد از انتخاب ویرایششان می‌کند.
+ * ادمین بعد از انتخاب، متن را ویرایش می‌کند؛ شمارنده بخش‌ها هزینه را نشان می‌دهد.
  */
 export const SMS_CONTENT_KINDS = {
   blog: {
     label: 'مقاله',
     templates: [
-      { id: 'new', label: 'مقاله تازه', text: (t) => `مقاله تازه ${brand}:\n${t}` },
-      { id: 'guide', label: 'راهنمای کاربردی', text: (t) => `راهنمای کاربردی برای پروژه شما:\n${t}\n${brand}` },
-      { id: 'read', label: 'دعوت به خواندن', text: (t) => `پیش از خرید لوله این را بخوانید:\n${t}` },
-      { id: 'short', label: 'کوتاه', text: (t) => `${t} | ${brand}` },
+      { id: 'new', label: 'مقاله تازه', text: (t) => `${hello}\nمقاله تازه ${brand}:\n«${t}»\n${callUs}` },
+      { id: 'guide', label: 'راهنمای خرید', text: (t) => `${hello}\nپیش از خرید لوله، این راهنما را بخوانید:\n«${t}»\n${callUs}` },
     ],
   },
   product: {
     label: 'محصول',
     templates: [
-      { id: 'price', label: 'قیمت روز', text: (t) => `${brand}\n${t}؛ قیمت روز و مشخصات فنی:` },
-      { id: 'quote', label: 'پیش‌فاکتور آنلاین', text: (t) => `پیش‌فاکتور ${t} را با قیمت امروز آنلاین بگیرید.\n${brand}` },
-      { id: 'stock', label: 'آماده تحویل', text: (t) => `${t} آماده بارگیری از کارخانه.\n${brand}` },
-      { id: 'specs', label: 'مشخصات فنی', text: (t) => `مشخصات فنی و کاتالوگ ${t}:\n${brand}` },
+      { id: 'price', label: 'قیمت روز', text: (t) => `${hello}\n${representative}، ${t} را با بهترین قیمت روز در اختیار شما قرار می‌دهد.\n${callUs}` },
+      { id: 'quote', label: 'پیش‌فاکتور', text: (t) => `${hello}\nپیش‌فاکتور ${t} را با قیمت امروز از ${brand} بگیرید.\n${callUs}` },
+      { id: 'stock', label: 'آماده تحویل', text: (t) => `${hello}\n${t} آماده بارگیری از کارخانه است.\n${representative}\n📞 ${phone}` },
     ],
   },
   project: {
     label: 'پروژه',
     templates: [
-      { id: 'new', label: 'پروژه تازه', text: (t) => `پروژه تازه ${brand}:\n${t}` },
-      { id: 'proof', label: 'نمونه‌کار', text: (t) => `${t}؛ اجراشده با لوله‌های ${brand}.` },
-      { id: 'media', label: 'عکس و فیلم', text: (t) => `عکس و فیلم اجرای پروژه ${t}:\n${brand}` },
+      { id: 'new', label: 'پروژه تازه', text: (t) => `${hello}\nپروژه «${t}» با لوله‌های ${brand} اجرا شد.\nبرای پروژه شما هم در کنارتان هستیم.\n${callUs}` },
+      { id: 'proof', label: 'نمونه‌کار', text: (t) => `${hello}\n${representative}، تأمین‌کننده لوله پروژه «${t}».\n${callUs}` },
     ],
   },
 } as const satisfies Record<string, { label: string; templates: readonly SmsTextTemplate[] }>;
 
 /** قالب‌های عمومی برای «لینک دلخواه» و «بدون لینک» — بدون محتوای انتخاب‌شده */
 export const SMS_GENERAL_TEMPLATES: readonly SmsTextTemplate[] = [
-  { id: 'prices', label: 'قیمت روز', text: () => `قیمت روز لوله کاروگیت و اسپیرال به‌روز شد.\n${brand}` },
-  { id: 'before-rise', label: 'قبل از گرانی', text: () => `قبل از افزایش قیمت، پیش‌فاکتور را با قیمت امروز بگیرید.\n${brand}` },
-  { id: 'season', label: 'فصل پروژه‌ها', text: () => `فصل اجرای پروژه‌های فاضلاب و زهکشی است؛ مشاوره انتخاب سایز با ما.\n${brand}` },
-  { id: 'consult', label: 'مشاوره', text: () => `برای انتخاب لوله و اتصالات پروژه‌تان با کارشناسان ما مشورت کنید.\n${brand}` },
-  { id: 'greeting', label: 'تبریک مناسبت', text: () => `سالی پرکار و پررونق برایتان آرزو داریم.\n${brand}` },
+  {
+    id: 'intro',
+    label: 'معرفی',
+    text: () => `${hello}\n${representative}، مفتخر است که لوله‌های کاروگیت، اسپیرال و اتصالات را با بهترین قیمت روز در اختیار شما قرار دهد.\n${callUs}`,
+  },
+  { id: 'prices', label: 'قیمت روز', text: () => `${hello}\nقیمت روز لوله‌های کاروگیت، اسپیرال و اتصالات در ${brand} به‌روز شد.\n${callUs}` },
+  { id: 'before-rise', label: 'قبل از گرانی', text: () => `${hello}\nپیش از افزایش قیمت، پیش‌فاکتور لوله و اتصالات را با قیمت امروز از ${brand} بگیرید.\n${callUs}` },
+  { id: 'consult', label: 'مشاوره', text: () => `${hello}\nکارشناسان ${representative}، برای انتخاب لوله و اتصالات پروژه شما در کنارتان هستند.\n${callUs}` },
+  { id: 'greeting', label: 'تبریک مناسبت', text: () => `${hello}\n${brand} سالی پرکار و پررونق برای شما آرزو می‌کند.\n📞 ${phone}` },
 ];
 
 export type SmsContentKind = keyof typeof SMS_CONTENT_KINDS;

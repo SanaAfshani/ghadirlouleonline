@@ -28,6 +28,8 @@ import { card, inputCls, ltrStyle, type SmsCampaignRow } from './types';
 
 /** ساعت پیش‌فرض ارسال محتوای تازه: فردا ساعت ۱۰ صبح به وقت تهران */
 const DEFAULT_SEND_HOUR = 10;
+/** بیش از این تعداد بخش، کنار شمارنده هشدار هزینه می‌آید (قالب‌های آماده تا ۴ بخش‌اند) */
+const LONG_SMS_PARTS = 4;
 /** کد نمونه هم‌طولِ کد واقعی — برای پیش‌نمایش و شمارش بخش‌ها؛ کد واقعی موقع ثبت ساخته می‌شود */
 const SAMPLE_LINK = shortLinkUrl('a7k2m9'.slice(0, SHORT_CODE_LENGTH));
 
@@ -214,7 +216,7 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
             />
           </Step>
 
-          <Step n={2} title="متن پیامک" hint="یک قالب آماده انتخاب کنید و اگر لازم بود ویرایشش کنید. تا ۲ بخش (حدود ۱۳۰ حرف) بهترین بازده را دارد.">
+          <Step n={2} title="متن پیامک" hint="یک قالب آماده انتخاب کنید و اگر لازم بود ویرایشش کنید. هر بخش پیامک فارسی ۶۷ نویسه است و هزینه هر گیرنده به تعداد بخش‌هاست.">
             <div role="group" aria-label="قالب‌های آماده متن">
               {needsSelection && <p className="mb-2 text-xs text-[var(--muted-foreground)]">اول از قدم ۱ یک مورد انتخاب کنید تا قالب‌ها با عنوانش پر شوند.</p>}
               <ul className="grid gap-2 sm:grid-cols-2">
@@ -255,9 +257,9 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
               placeholder="مثلاً: قیمت روز لوله کاروگیت به‌روز شد..."
               className={`${inputCls} py-2.5 leading-7 resize-y`}
             />
-            <p className={cn('text-xs num', parts > 2 ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--muted-foreground)]')} aria-live="polite">
+            <p className={cn('text-xs num', parts > LONG_SMS_PARTS ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--muted-foreground)]')} aria-live="polite">
               {faDigits(chars)} نویسه {linkPath ? 'با لینک کوتاه و ' : 'با '}«{OPT_OUT}» · {faDigits(parts)} بخش
-              {parts > 2 && ' — متن را کوتاه‌تر کنید تا هزینه کمتر شود'}
+              {parts > LONG_SMS_PARTS && ` — هر گیرنده ${faDigits(parts)} پیامک هزینه دارد؛ با کوتاه‌کردن متن کمتر می‌شود`}
             </p>
           </Step>
 
