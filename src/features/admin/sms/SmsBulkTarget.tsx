@@ -17,7 +17,9 @@ export const bulkTargetLabel = (path: readonly BulkBranch[]) => path.map((b) => 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   const json = await res.json().catch(() => null);
-  if (!json?.success) throw new Error(json?.error || 'پاسخ ملی پیامک دریافت نشد');
+  // پاسخ غیر JSON (صفحه خطای سرور یا پراکسی) — کد HTTP برای پیگیری نشان داده می‌شود
+  if (!json) throw new Error(`پاسخ نامعتبر از سرور سایت (HTTP ${res.status})`);
+  if (!json.success) throw new Error(json.error || 'پاسخ ملی پیامک دریافت نشد');
   return json.data as T;
 }
 

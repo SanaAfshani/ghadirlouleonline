@@ -9,6 +9,7 @@ import { BULK_RANGES, isBulkRange } from '@/shared/lib/sms-config';
  * بانک شماره ملی پیامک برای ارسال تصادفی:
  *   ?owner=<id>               زیرشاخه‌های یک شاخه (۰ = شاخه‌های اصلی)
  *   ?branch=<id>&range=<key>  تعداد شماره‌های قابل ارسال آن شاخه در بازه اپراتور (BULK_RANGES)
+ * خطای ملی پیامک با 422 برمی‌گردد، نه 502: Runflare پاسخ 502 را با صفحه HTML خودش عوض می‌کند و پیام به پنل نمی‌رسد.
  */
 export async function GET(request: NextRequest) {
   const auth = requireSuperAdmin(request);
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
       });
       // ملی پیامک برای شاخه‌های مادرِ بزرگ (مثل «بانک استانهای کشور») خطای ۵۰۰ می‌دهد؛ روی زیرشاخه کار می‌کند
       if (count === null) {
-        return NextResponse.json({ success: false, error: 'ملی پیامک برای این شاخه تعداد نمی‌دهد؛ یکی از زیرشاخه‌ها (مثلاً یک استان) را انتخاب کنید' }, { status: 502 });
+        return NextResponse.json({ success: false, error: 'ملی پیامک برای این شاخه تعداد نمی‌دهد؛ یکی از زیرشاخه‌ها (مثلاً یک استان) را انتخاب کنید' }, { status: 422 });
       }
       return NextResponse.json({ success: true, data: { count } });
     }
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
     if (!Number.isInteger(owner) || owner < 0) return NextResponse.json({ success: false, error: 'شاخه نامعتبر است' }, { status: 400 });
     return NextResponse.json({ success: true, data: await getBranches(owner) });
   } catch (error) {
-    if (error instanceof SmsError) return NextResponse.json({ success: false, error: error.message }, { status: 502 });
+    if (error instanceof SmsError) return NextResponse.json({ success: false, error: error.message }, { status: 422 });
     return serverErrorResponse(error, 'SMS bulk branches error:');
   }
 }
