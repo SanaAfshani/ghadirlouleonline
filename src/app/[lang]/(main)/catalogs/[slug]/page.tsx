@@ -28,14 +28,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, data } = await getCatalogPage(params);
   if (!data) return { robots: { index: false, follow: true } };
   const description = toMetaDescription(data.description);
+  const canonicalPath = data.canonicalPath ?? data.path;
   return {
     title: data.title,
     description,
-    ...localeAlternates(data.path, locale, data.translated),
+    ...localeAlternates(canonicalPath, locale, data.translated),
     openGraph: {
       title: data.title,
       description,
-      url: absoluteUrl(localizePath(data.path, locale)),
+      url: absoluteUrl(localizePath(canonicalPath, locale)),
       ...(data.cover ? { images: [{ url: absoluteUrl(data.cover), alt: data.title }] } : {}),
     },
   };

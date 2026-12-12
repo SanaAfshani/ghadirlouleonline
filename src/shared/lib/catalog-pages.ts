@@ -31,6 +31,11 @@ export type CatalogPageData = {
   cover: string | null;
   /** نسخه انگلیسی ترجمه دارد؛ وگرنه noindex */
   translated: boolean;
+  /**
+   * صفحه اصلی همین فایل وقتی جای دیگری است: کاتالوگ برگرفته از مقاله وبلاگ همان PDF، عنوان و خلاصه مقاله را دارد،
+   * پس canonical مقاله را می‌گیرد و در سایت‌مپ نمی‌آید — وگرنه دو صفحه یکسان سر یک کلمه رقابت می‌کردند
+   */
+  canonicalPath?: string;
 };
 
 const productSelect = {
@@ -92,6 +97,7 @@ type BlogRow = { slug: string; title: string; excerpt: string | null; coverImage
 
 /** مقاله وبلاگ با PDF — صفحه کاتالوگش `/catalogs/<اسلاگ مقاله>`؛ اسلاگ کاتالوگ ساخته‌شده هم‌نام بر آن مقدم است */
 const blogCatalogPath = (slug: string) => `/catalogs/${encodeURIComponent(slug)}`;
+const blogPostPath = (slug: string) => `/blog/${encodeURIComponent(slug)}`;
 
 const blogCatalogs = (where: { slug?: string } = {}) =>
   prisma.blogPost.findMany({
@@ -115,6 +121,7 @@ export const getBlogCatalogPage = cache(async (slug: string, locale: Locale): Pr
     products: [],
     cover: row.coverImage,
     translated: isTranslated(row.translations, locale, 'title'),
+    canonicalPath: blogPostPath(row.slug),
   };
 });
 
@@ -168,7 +175,7 @@ export async function getProductCatalogParams(): Promise<{ category: string; slu
 }
 
 /** کارت فهرست `/catalogs` */
-export type CatalogListItem = Pick<CatalogPageData, 'title' | 'path' | 'cover' | 'translated'> & {
+export type CatalogListItem = Pick<CatalogPageData, 'title' | 'path' | 'cover' | 'translated' | 'canonicalPath'> & {
   kind: CatalogSource['kind'];
   /** فقط کاتالوگ تصویری تعداد صفحه‌اش را از قبل می‌داند */
   pageCount: number | null;
@@ -228,6 +235,7 @@ export const getCatalogList = cache(async (locale: Locale): Promise<CatalogListI
       path: blogCatalogPath(row.slug),
       cover: row.coverImage,
       translated: isTranslated(row.translations, locale, 'title'),
+      canonicalPath: blogPostPath(row.slug),
       kind: 'pdf',
       pageCount: null,
       productNames: [],

@@ -102,7 +102,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ? [
         // /en/catalogs بدون هیچ کاتالوگ ترجمه‌شده noindex است و در سایت‌مپ نمی‌آید
         ...localized(baseUrl, '/catalogs', { changeFrequency: 'monthly', priority: 0.7 }, catalogs.some((c) => c.translated)),
-        ...catalogs.flatMap((c) => localized(baseUrl, c.path, { changeFrequency: 'monthly', priority: 0.65, images: imgs([c.cover]) }, c.translated)),
+        // کاتالوگ برگرفته از مقاله canonical مقاله را دارد و خود مقاله در سایت‌مپ هست
+        ...catalogs
+          .filter((c) => !c.canonicalPath)
+          .flatMap((c) => localized(baseUrl, c.path, { changeFrequency: 'monthly', priority: 0.65, images: imgs([c.cover]) }, c.translated)),
       ]
     : [];
 

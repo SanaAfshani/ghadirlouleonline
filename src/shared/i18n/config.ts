@@ -16,8 +16,12 @@ export const localeTag: Record<Locale, string> = { fa: 'fa-IR', en: 'en-US' };
 export const ogLocale: Record<Locale, string> = { fa: 'fa_IR', en: 'en_US' };
 export const localeName: Record<Locale, string> = { fa: 'فارسی', en: 'English' };
 
-/** مسیرهایی که زبان ندارند (API، پنل، فایل‌ها) — لینک به آن‌ها پیشوند /en نمی‌گیرد */
-const UNLOCALIZED = /^\/(api|admin|media|uploads|images|videos|catalogs|_next)(\/|$)|^\/(sitemap\.xml|robots\.txt|llms\.txt)$/;
+/**
+ * مسیرهایی که زبان ندارند (API، پنل، فایل‌ها) — لینک به آن‌ها پیشوند /en نمی‌گیرد.
+ * /catalogs اینجا نیست: صفحه‌های ورق‌زدنی کاتالوگ زیر [lang] هستند و /en/catalogs نسخه انگلیسی دارد
+ * (قبلاً بود و سایت‌مپ هر کاتالوگ را دوبار با آدرس فارسی می‌آورد و hreflang انگلیسی به صفحه فارسی می‌رفت)
+ */
+const UNLOCALIZED = /^\/(api|admin|media|uploads|images|videos|_next)(\/|$)|^\/(sitemap\.xml|robots\.txt|llms\.txt)$/;
 
 /** '/products' در انگلیسی ← '/en/products'؛ آدرس خارجی، tel:، # و مسیرهای بدون زبان دست نمی‌خورند */
 export function localizePath(href: string, locale: Locale): string {

@@ -11,12 +11,14 @@ import { seoSection } from '../seo-section';
 export const homeSeo = {
   ...seoSection('home.seo', {
     fa: {
-      metaTitle: 'عرضه کننده لوله کاروگیت دوجداره و اسپیرال | قیمت روز لوله کاروگیت',
+      // ۹۷٪ کلیک‌های سایت از جستجوی نام برند است («قدیر لوله»، «قدیر لوله پاسارگاد») و صفحه اصلی برایشان جایگاه
+      // ۳٫۵ داشت بی‌آنکه نام برند در عنوانش باشد؛ «قیمت لوله کاروگیت» هم مال صفحه دسته است، نه صفحه اصلی
+      metaTitle: 'قدیر لوله آنلاین، نماینده انحصاری قدیر لوله پاسارگاد | لوله کاروگیت',
       metaDescription:
         'قدیر لوله آنلاین، نماینده انحصاری قدیر لوله پاسارگاد: قیمت روز لوله کاروگیت دوجداره با استاندارد ISIRI 9116 و ارسال از کارخانه گرمسار به سراسر ایران.',
     },
     en: {
-      metaTitle: 'Double-wall corrugated and spiral pipe supplier | Daily corrugated pipe prices',
+      metaTitle: 'Ghadir Louleh Online | Exclusive agent of Ghadir Louleh Pasargad',
       metaDescription:
         'Ghadir Louleh Online, exclusive agent of Ghadir Louleh Pasargad: daily prices for ISIRI 9116 double-wall corrugated pipes, shipped from the Garmsar factory across Iran.',
     },
