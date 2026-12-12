@@ -91,7 +91,7 @@ export function PipeCostCalculator({ board }: { board: PriceBoard }) {
   const filled = computed.flatMap((c) => (c.meters != null ? [{ ...c, meters: c.meters }] : []));
   const total = filled.reduce((sum, c) => sum + (c.cost ?? 0), 0);
   const canQuote = board.market.open && filled.length > 0 && filled.every((c) => c.item.price != null);
-  const latestChange = lines.flatMap((l) => l.items).reduce((a, i) => (i.priceChangedAt > a ? i.priceChangedAt : a), '');
+  const latestChange = lines.flatMap((l) => l.items).reduce((a, i) => (i.priceValidAt > a ? i.priceValidAt : a), '');
 
   const sendToQuote = () => {
     for (const c of filled) {

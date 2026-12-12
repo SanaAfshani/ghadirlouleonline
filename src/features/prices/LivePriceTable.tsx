@@ -422,7 +422,7 @@ export function LivePriceTable({ initial, productIds, limit, showProduct = false
                   )}
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-2">
-                      <Price price={r.price} open={open} changedAt={r.priceChangedAt} />
+                      <Price price={r.price} open={open} changedAt={r.priceValidAt} />
                       {open && <Change price={r.price} previous={r.previousPrice} />}
                     </div>
                   </td>
@@ -481,7 +481,7 @@ export function LivePriceTable({ initial, productIds, limit, showProduct = false
               )}
               <div className="mt-2 flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Price price={r.price} open={open} changedAt={r.priceChangedAt} />
+                  <Price price={r.price} open={open} changedAt={r.priceValidAt} />
                   {open && <Change price={r.price} previous={r.previousPrice} />}
                 </div>
                 <div className="shrink-0 flex items-center gap-1.5">

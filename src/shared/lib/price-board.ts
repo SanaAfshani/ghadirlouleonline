@@ -19,22 +19,41 @@ const STALE_AFTER_DAYS = 30;
 const isFresh = (changedAt: Date, now: number) =>
   now - changedAt.getTime() < STALE_AFTER_DAYS * 24 * 60 * 60 * 1000;
 
+/**
+ * ردیف تنظیمات «تأیید قیمت امروز»: ادمین در تابلو تأیید می‌کند قیمت‌های فعلی همان قیمت امروز است.
+ * تازگی قیمت با تغییر عدد سنجیده می‌شد؛ قیمتی که چند روز عوض نشده ولی هنوز درست است «آخرین قیمت ثبت‌شده»
+ * نمایش داده می‌شد و Product schema از همه صفحه‌های محصول می‌افتاد.
+ */
+export const PRICES_CONFIRMED_KEY = 'prices_confirmed_at';
+
+/** null وقتی تأییدی ثبت نشده یا مقدار خراب است */
+export function parsePricesConfirmedAt(settings: Record<string, string>): Date | null {
+  const time = Date.parse(settings[PRICES_CONFIRMED_KEY] ?? '');
+  return Number.isNaN(time) ? null : new Date(time);
+}
+
+/** قیمت از آخرین تغییر عددش یا آخرین تأیید تابلو معتبر است، هر کدام تازه‌تر */
+const validFrom = (changedAt: Date, confirmedAt: Date | null) =>
+  confirmedAt && confirmedAt > changedAt ? confirmedAt : changedAt;
+
 export const getMarketNow = cache(async (): Promise<MarketStatus> => {
   return getMarketStatus(parseMarketConfig(await getSiteSettingsMap()));
 });
 
 /** نسخه ارزان برای polling: بدون خواندن همه ردیف‌ها */
 export async function getBoardVersion(): Promise<string> {
-  const [market, agg] = await Promise.all([
+  const [market, agg, settings] = await Promise.all([
     getMarketNow(),
     prisma.priceItem.aggregate({ _max: { updatedAt: true }, _count: { _all: true } }),
+    getSiteSettingsMap(),
   ]);
-  return `${agg._max.updatedAt?.getTime() ?? 0}.${agg._count._all}.${market.open ? 1 : 0}.${market.mode}`;
+  const confirmedAt = parsePricesConfirmedAt(settings)?.getTime() ?? 0;
+  return `${agg._max.updatedAt?.getTime() ?? 0}.${agg._count._all}.${market.open ? 1 : 0}.${market.mode}.${confirmedAt}`;
 }
 
 /** تابلو به زبان صفحه: نام دسته/محصول و عنوان، مشخصات و توضیح ردیف از ستون translations؛ ترجمه‌نشده فارسی می‌ماند */
 export const getPriceBoard = cache(async (locale: Locale = defaultLocale): Promise<PriceBoard> => {
-  const [market, products, version] = await Promise.all([
+  const [market, products, version, settings] = await Promise.all([
     getMarketNow(),
     prisma.product.findMany({
       // فقط دسته‌های فعال — قیمت دسته‌های «به زودی» حتی در API زنده هم بیرون نمی‌رود
@@ -55,9 +74,11 @@ export const getPriceBoard = cache(async (locale: Locale = defaultLocale): Promi
       },
     }),
     getBoardVersion(),
+    getSiteSettingsMap(),
   ]);
 
   const now = Date.now();
+  const confirmedAt = parsePricesConfirmedAt(settings);
   // مرتب‌سازی با نام فارسی (پیش از ترجمه) تا ترتیب تابلو در هر دو زبان یکی باشد
   const lines = products
     .sort((a, b) => categoryRank(a.category.slug) - categoryRank(b.category.slug) || a.category.order - b.category.order || productRank(a.slug) - productRank(b.slug) || a.name.localeCompare(b.name, 'fa'))
@@ -85,11 +106,12 @@ export const getPriceBoard = cache(async (locale: Locale = defaultLocale): Promi
         //
         // قیمت کهنه اطلاعات نیست، گمراهی است: اگر از STALE_AFTER_DAYS قدیمی‌تر باشد پنهان می‌شود —
         // در ساعت فروش هم؛ وگرنه عدد یک ماه پیش به‌عنوان قیمت امروز دیده می‌شد.
-        price: isFresh(i.priceChangedAt, now) ? i.price : null,
+        price: isFresh(validFrom(i.priceChangedAt, confirmedAt), now) ? i.price : null,
         // درصد تغییر فقط وقتی معنا دارد که قیمت زنده باشد
         previousPrice: market.open ? i.previousPrice : null,
         note: i.note,
         priceChangedAt: i.priceChangedAt.toISOString(),
+        priceValidAt: validFrom(i.priceChangedAt, confirmedAt).toISOString(),
       })),
     }));
 

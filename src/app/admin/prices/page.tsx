@@ -1131,16 +1131,25 @@ function PriceBoardPage() {
   const [market, setMarket] = useState<Market | null>(null);
   /** زمان خواندن قیمت‌ها — مبنای «چند روز است به‌روز نشده» (Date.now در رندر مجاز نیست) */
   const [loadedAt, setLoadedAt] = useState(0);
+  /** آخرین «تأیید قیمت امروز» — قیمتی که عوض نشده ولی تأیید شده، کهنه نیست */
+  const [confirmedAt, setConfirmedAt] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const confirm = useConfirm();
   const [filter, setFilter] = useState('');
   const selectedId = params.get('product');
 
   useEffect(() => {
     let alive = true;
-    Promise.all([api<ProductRow[]>('/api/admin/prices'), api<Market>('/api/admin/market')])
-      .then(([p, m]) => {
+    Promise.all([
+      api<ProductRow[]>('/api/admin/prices'),
+      api<Market>('/api/admin/market'),
+      api<{ pricesConfirmedAt: string | null }>('/api/admin/prices/confirm'),
+    ])
+      .then(([p, m, c]) => {
         if (!alive) return;
         setProducts(p);
         setMarket(m);
+        setConfirmedAt(c.pricesConfirmedAt);
         setLoadedAt(Date.now());
       })
       .catch((e) => toast.error(e instanceof Error ? e.message : 'بارگذاری ناموفق بود'));
@@ -1174,7 +1183,30 @@ function PriceBoardPage() {
     .filter((p) => p.published)
     .flatMap((p) => p.priceItems.map((i) => i.priceChangedAt))
     .reduce<string | null>((a, d) => (!a || d > a ? d : a), null);
-  const staleDays = lastChange && !isPriceFresh(lastChange, loadedAt) ? Math.floor((loadedAt - Date.parse(lastChange)) / 86400000) : 0;
+  // قیمتی که عوض نشده ولی همین روزها تأیید شده هم تازه است (همان قاعده سایت: price-board.ts → priceValidAt)
+  const lastValid = confirmedAt && (!lastChange || confirmedAt > lastChange) ? confirmedAt : lastChange;
+  const staleDays = lastValid && !isPriceFresh(lastValid, loadedAt) ? Math.floor((loadedAt - Date.parse(lastValid)) / 86400000) : 0;
+
+  const confirmPrices = async () => {
+    const ok = await confirm({
+      title: 'قیمت‌های فعلی همان قیمت امروز است؟',
+      message: 'هیچ عددی عوض نمی‌شود؛ سایت همه قیمت‌های فعلی را از همین حالا قیمت امروز نشان می‌دهد و قیمت دوباره در نتیجه گوگل صفحه‌های محصول می‌آید.',
+      tone: 'default',
+      confirmLabel: 'تأیید قیمت‌ها',
+    });
+    if (!ok) return;
+    setConfirming(true);
+    try {
+      const data = await api<{ pricesConfirmedAt: string }>('/api/admin/prices/confirm', { method: 'POST' });
+      setConfirmedAt(data.pricesConfirmedAt);
+      setLoadedAt(Date.now());
+      toast.success('قیمت‌ها برای امروز تأیید شد — سایت در چند ثانیه به‌روز می‌شود');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'خطا');
+    } finally {
+      setConfirming(false);
+    }
+  };
   const perKgProducts = products.filter((p) => p.pricePerKg).length;
   const missingWeight = products.filter((p) => p.pricePerKg).reduce((n, p) => n + p.priceItems.filter((i) => toWeight(i.weight) == null).length, 0);
   const stats = [
@@ -1197,13 +1229,23 @@ function PriceBoardPage() {
       {staleDays > 0 && (
         <div role="alert" className="flex items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
           <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <p className="text-sm leading-7 text-[var(--foreground)]">
-            <strong>قیمت‌ها {formatPersianNumber(staleDays)} روز است به‌روز نشده‌اند.</strong>{' '}
-            <span className="text-[var(--muted-foreground)]">
-              سایت آن‌ها را «آخرین قیمت ثبت‌شده» با تاریخ نشان می‌دهد، نه قیمت امروز؛ بعد از ۳۰ روز هم پنهان می‌شوند. قیمت روز هر کیلو را
-              در یکی از محصولات هر دسته وارد کنید تا همه سایزهای آن دسته به‌روز شوند.
-            </span>
-          </p>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm leading-7 text-[var(--foreground)]">
+              <strong>قیمت‌ها {formatPersianNumber(staleDays)} روز است به‌روز نشده‌اند.</strong>{' '}
+              <span className="text-[var(--muted-foreground)]">
+                سایت آن‌ها را «آخرین قیمت ثبت‌شده» با تاریخ نشان می‌دهد، نه قیمت امروز، و قیمت از نتیجه گوگل صفحه‌های محصول می‌افتد؛
+                بعد از ۳۰ روز هم پنهان می‌شوند. اگر قیمت عوض شده، قیمت روز هر کیلو را در یکی از محصولات هر دسته وارد کنید تا همه
+                سایزهای آن دسته به‌روز شوند؛ اگر همان است، تأییدش کنید.
+              </span>
+            </p>
+            <button
+              disabled={confirming}
+              onClick={confirmPrices}
+              className="mt-3 h-10 px-5 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] text-sm font-bold disabled:opacity-50"
+            >
+              قیمت‌ها همین است، برای امروز تأیید کن
+            </button>
+          </div>
         </div>
       )}
 

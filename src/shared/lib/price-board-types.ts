@@ -17,7 +17,13 @@ export type LiveItem = {
   previousPrice: number | null;
   /** وزن عمداً نیست — فقط برای محاسبه قیمت در پنل ادمین است و به کاربر نمایش داده نمی‌شود */
   note: string;
+  /** آخرین تغییر واقعی عدد — فهرست «تغییرات اخیر قیمت» */
   priceChangedAt: string;
+  /**
+   * از کی این قیمت معتبر است: آخرین تغییر عدد یا آخرین «تأیید قیمت امروز» در تابلوی ادمین، هر کدام تازه‌تر.
+   * مبنای تازگی قیمت (isPriceFresh)، برچسب «آخرین قیمت ثبت‌شده» و offers در schema
+   */
+  priceValidAt: string;
 };
 
 export type PriceLine = {
@@ -88,7 +94,7 @@ export function isPriceFresh(changedAt: string | null | undefined, now = Date.no
 /** خلاصه یک خط قیمت برای کارت و schema */
 export function summarizeLine(items: LiveItem[]) {
   const prices = items.map((i) => i.price).filter((p): p is number => p != null);
-  const latest = items.reduce<string | null>((a, i) => (!a || i.priceChangedAt > a ? i.priceChangedAt : a), null);
+  const latest = items.reduce<string | null>((a, i) => (!a || i.priceValidAt > a ? i.priceValidAt : a), null);
   return {
     count: items.length,
     minPrice: prices.length ? Math.min(...prices) : null,
