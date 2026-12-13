@@ -12,6 +12,7 @@ import { localizePath } from '@/shared/i18n/config';
 import { digits, formatNumber } from '@/shared/i18n/format';
 import { defineMessages, fill } from '@/shared/i18n/messages';
 import { useLocale } from '@/shared/i18n/LocaleProvider';
+import { trackClarityEvent } from '@/shared/lib/clarity';
 
 const messages = defineMessages({
   fa: {
@@ -266,6 +267,7 @@ function QuoteCartPanel({
       setDoneHref(localizePath(String(json.data?.publicUrl || `/q/${json.data?.token || ''}`), locale));
       setDoneNumber(String(json.data?.number || ''));
       setStatus('done');
+      trackClarityEvent('quote_request');
     } catch (err) {
       setStatus('error');
       setError(err instanceof Error ? err.message : t.sendError);

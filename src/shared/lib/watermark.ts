@@ -14,6 +14,8 @@ import sharp, { type OverlayOptions } from 'sharp';
 const MIN_SIDE = 240;
 /** شفافیت نشان تکرارشونده روی اسناد و تصاویر گرافیکی */
 const DOC_OPACITY = 0.11;
+/** فقط اسلاید هرو از سقف ۲۰۰۰ پیکسل پروفایل default آپلود (media.ts) بزرگ‌تر است */
+const HERO_MIN_SIDE = 2000;
 
 // sharp به‌طور پیش‌فرض همه هسته‌ها را می‌گیرد؛ روی سرور کوچک واترمارک چند عکس هم‌زمان پاسخ صفحه‌ها را معطل می‌کرد
 sharp.concurrency(1);
@@ -61,7 +63,9 @@ export async function addWatermark(input: Buffer, mime: string): Promise<Buffer 
   const out = img.composite([layer]);
   if (mime === 'image/png') return out.png().toBuffer();
   // این دومین فشرده‌سازی روی همان عکس است (اولی موقع آپلود): با ۸۸ افت روی هم جمع می‌شد
-  // و در اسلاید تمام‌عرض هرو به چشم می‌آمد.
-  if (mime === 'image/webp') return out.webp({ quality: 95 }).toBuffer();
-  return out.jpeg({ quality: 95, mozjpeg: true }).toBuffer();
+  // و در اسلاید تمام‌عرض هرو به چشم می‌آمد. بقیه عکس‌ها (کاور مقاله، گالری) با ۹۵ از فایل آپلودی هم سنگین‌تر
+  // می‌شدند — کاور 1280×720 تا ۴۰۰ کیلوبایت — و همین فایل مستقیم در متن مقاله و لایت‌باکس دانلود می‌شود.
+  const quality = Math.max(width, height) > HERO_MIN_SIDE ? 95 : 85;
+  if (mime === 'image/webp') return out.webp({ quality }).toBuffer();
+  return out.jpeg({ quality, mozjpeg: true }).toBuffer();
 }

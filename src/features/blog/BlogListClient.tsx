@@ -29,9 +29,10 @@ export type BlogPostCard = {
   coverImage?: string;
 };
 
-function Cover({ src, alt, sizes }: { src?: string; alt: string; sizes: string }) {
+/** priority فقط برای کاور مقاله ویژه: بالای صفحه است و معمولاً LCP؛ بقیه کارت‌ها lazy می‌مانند */
+function Cover({ src, alt, sizes, priority = false }: { src?: string; alt: string; sizes: string; priority?: boolean }) {
   return src ? (
-    <Image src={src} alt={alt} fill sizes={sizes} className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+    <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
   ) : (
     <span className="absolute inset-0 bg-[var(--ink-2)] bp-grid" aria-hidden />
   );
@@ -54,7 +55,7 @@ export function BlogListClient({ posts, hero }: { posts: BlogPostCard[]; hero: C
             <TiltCard max={3} className="rounded-[var(--radius-panel)]">
             <Link href={`/blog/${featured.slug}`} className="group grid grid-cols-1 md:grid-cols-[1.2fr_1fr] rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--background)] overflow-hidden">
               <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[360px] bg-[var(--muted)]">
-                <Cover src={featured.coverImage} alt={featured.title} sizes="(max-width:768px) 100vw, 55vw" />
+                <Cover src={featured.coverImage} alt={featured.title} sizes="(max-width:768px) 100vw, 55vw" priority />
               </div>
               <div className="p-6 sm:p-10 flex flex-col justify-center">
                 <span className="text-xs font-bold text-[var(--accent-text)]">{featured.tag}</span>

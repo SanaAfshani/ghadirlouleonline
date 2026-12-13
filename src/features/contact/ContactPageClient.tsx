@@ -17,6 +17,7 @@ import { digits } from '@/shared/i18n/format';
 import type { ContentOf } from '@/shared/content/types';
 import type { contactChannels, contactHero, contactLocations, contactProjectCta } from '@/shared/content/pages/contact';
 import { RevealGroup, RevealItem } from '@/shared/ui/Reveal';
+import { trackClarityEvent } from '@/shared/lib/clarity';
 
 export type ContactInfoItem = {
   icon: 'phone' | 'mail' | 'map' | 'clock' | 'rubika';
@@ -138,6 +139,7 @@ export function ContactPageClient({ contactInfo, locations, whatsappUrl, about, 
       }
       toast.success(serverText(data.message) || t.sent);
       setForm({ name: '', email: '', phone: '', subject: '', message: '' });
+      trackClarityEvent('contact_form');
     } catch {
       toast.error(t.network);
     } finally {

@@ -11,7 +11,7 @@ import { BRAND_PREFIX } from '@/shared/lib/media';
  * پیش‌ساخت همه عکس‌ها هنگام بالا آمدن سرور حذف شد: روی سرور کوچک CPU را چند دقیقه کامل می‌گرفت و صفحه‌ها بالا نمی‌آمدند.
  * محتوای هر id هرگز عوض نمی‌شود؛ با تغییر واترمارک فقط VERSION را عوض کنید.
  */
-const VERSION = 'wm2';
+const VERSION = 'wm3';
 const DIR = path.join(process.cwd(), '.next', 'cache', 'media-wm');
 const MEMORY_LIMIT = 64 * 1024 * 1024;
 

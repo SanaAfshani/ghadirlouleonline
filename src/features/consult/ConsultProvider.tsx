@@ -10,6 +10,7 @@ import { RubikaIcon } from '@/shared/ui/RubikaIcon';
 import { useLocale, useMessages } from '@/shared/i18n/LocaleProvider';
 import { defineMessages, fill } from '@/shared/i18n/messages';
 import { digits } from '@/shared/i18n/format';
+import { trackClarityEvent } from '@/shared/lib/clarity';
 
 const messages = defineMessages({
   fa: {
@@ -127,6 +128,7 @@ function ConsultSheet({ open, product, onClose }: { open: boolean; product: stri
       // پیام خطای API فارسی است؛ در نسخه انگلیسی پیام عمومی
       if (!res.ok || !json.success) throw new Error((locale === 'fa' && json.error) || t.failed);
       setStatus('done');
+      trackClarityEvent('consult_request');
       setName('');
       setTel('');
     } catch (err) {

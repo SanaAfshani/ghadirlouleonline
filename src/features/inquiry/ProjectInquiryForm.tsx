@@ -10,6 +10,7 @@ import { PROJECT_INQUIRY_SUBJECT } from '@/shared/lib/leads';
 import { useLocale, useMessages } from '@/shared/i18n/LocaleProvider';
 import { defineMessages, fill } from '@/shared/i18n/messages';
 import { digits } from '@/shared/i18n/format';
+import { trackClarityEvent } from '@/shared/lib/clarity';
 
 /**
  * فرم استعلام خرید پروژه‌ای: چند سایز در یک درخواست، با کلاس SN، متراژ، شهر پروژه و زمان تحویل.
@@ -186,6 +187,7 @@ export function ProjectInquiryForm({ initial }: { initial: Row }) {
       if (!res.ok || !json.success) throw new Error((locale === 'fa' && json.error) || t.sendFailed);
       setSentText(`${text}\nنام: ${name.trim()}\nموبایل: ${phoneDigits}`);
       setStatus('done');
+      trackClarityEvent('project_inquiry');
     } catch (err) {
       setStatus('idle');
       setError(err instanceof Error && err.message ? err.message : t.sendFailed);
