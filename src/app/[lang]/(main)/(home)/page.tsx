@@ -58,7 +58,9 @@ export default async function HomePage({ params }: Props) {
   const [categories, board, posts, rawSettings, hero, prices, productLines, services, blog, factory, trust, projects, testimonials] = await Promise.all([
     getNavCategories(locale),
     getPriceBoard(locale),
-    getPublishedBlogPosts({ limit: 3 }),
+    // «آخرین مقالات»: کاتالوگ‌های PDF ویژه خردادماه وگرنه همیشه این سه جا را می‌گرفتند.
+    // چند تا بیشتر تا در /en بعد از کنار گذاشتن ترجمه‌نشده‌ها سه مقاله بماند
+    getPublishedBlogPosts({ limit: 12, newest: true }),
     getSiteSettingsMap(),
     getSection(homeHero, locale),
     getSection(homePrices, locale),
@@ -78,6 +80,11 @@ export default async function HomePage({ params }: Props) {
     .map((t) => localizeRecord(t, locale, 'content'))
     .filter((t) => t.translated)
     .slice(0, 3);
+  // مقاله ترجمه‌نشده در /en عنوان فارسی نشان می‌داد — مثل نظرها فقط ترجمه‌شده‌ها
+  const latestPosts = posts
+    .map((post) => localizeRecord(post, locale, 'title'))
+    .filter((post) => post.translated)
+    .slice(0, 3);
   // پیش‌نمایش محو عکس‌های اسلایدر داخل HTML — هرو تا رسیدن عکس اصلی تیره و خالی نمی‌ماند
   const heroBlurs = await blurDataUrls(settings.heroSlides.map((slide) => slide.image));
 
@@ -96,7 +103,7 @@ export default async function HomePage({ params }: Props) {
         <TrustSection projects={trustProjects} testimonials={trustTestimonials} content={trust} locale={locale} />
       </Reveal>
       <Reveal>
-        <BlogPreview posts={posts.map((post) => localizeRecord(post, locale, 'title'))} content={blog} locale={locale} />
+        <BlogPreview posts={latestPosts} content={blog} locale={locale} />
       </Reveal>
       <Reveal>
         <FactorySection

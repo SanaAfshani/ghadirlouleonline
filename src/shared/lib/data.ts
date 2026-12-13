@@ -230,11 +230,12 @@ export async function getRelatedBlogPosts(term: string, limit = 3) {
   return [];
 }
 
-export async function getPublishedBlogPosts(options?: { featured?: boolean; limit?: number }) {
+/** newest: فقط به ترتیب تاریخ — وگرنه مقاله‌های ویژه قدیمی همیشه اول می‌آیند */
+export async function getPublishedBlogPosts(options?: { featured?: boolean; limit?: number; newest?: boolean }) {
   const posts = await prisma.blogPost.findMany({
     where: { published: true, ...(options?.featured ? { featured: true } : {}) },
     include: { author: { select: { id: true, name: true, email: true } } },
-    orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
+    orderBy: options?.newest ? { createdAt: 'desc' } : [{ featured: 'desc' }, { createdAt: 'desc' }],
     take: options?.limit,
   });
 
