@@ -119,6 +119,53 @@ export async function createCampaign(
   });
 }
 
+/** سقف تعداد گیرنده‌ای که برای یک ارسال بانک شماره sms.ir ثبت می‌شود (فقط عدد گزارش) */
+const MAX_BANK_RECIPIENTS = 100_000;
+const MAX_BANK_TARGET = 120;
+
+/**
+ * ارسال بانک شماره sms.ir (تصادفی منطقه‌ای یا صنفی) API ندارد و در خود پنل sms.ir انجام می‌شود. این‌جا فقط ثبت
+ * می‌شود تا لینک کوتاه اختصاصی بگیرد: ادمین متن نهایی با همین لینک را در sms.ir می‌چسباند و کلیک‌ها و درخواست‌های
+ * بعد از کلیک در گزارش همین ارسال می‌آید. sent = تعداد «رسیده به گوشی» که ادمین بعداً از گزارش sms.ir وارد می‌کند.
+ */
+export async function createBankCampaign(
+  input: { text: unknown; link: unknown; target: unknown; total: unknown },
+  createdBy: string,
+): Promise<{ id: string; text: string } | string> {
+  const text = typeof input.text === 'string' ? input.text.trim() : '';
+  if (!text) return 'متن پیامک خالی است';
+  if (text.length > MAX_CAMPAIGN_TEXT) return `متن پیامک حداکثر ${MAX_CAMPAIGN_TEXT} نویسه`;
+  const linkPath = typeof input.link === 'string' && input.link.trim() ? parseSitePath(input.link.trim()) : null;
+  if (!linkPath) return 'برای شمردن ورود به سایت، یک صفحه از همین سایت را به‌عنوان لینک انتخاب کنید';
+  const target = typeof input.target === 'string' ? input.target.trim() : '';
+  if (!target) return 'منطقه یا صنف ارسال را بنویسید';
+  if (target.length > MAX_BANK_TARGET) return `منطقه/صنف حداکثر ${MAX_BANK_TARGET} نویسه`;
+  const total = Number(input.total);
+  if (!Number.isInteger(total) || total < 1 || total > MAX_BANK_RECIPIENTS) return 'تعداد گیرنده‌ها را درست وارد کنید';
+
+  const code = newLinkCode();
+  const finalText = composeCampaignText(text, shortLinkUrl(code));
+  return prisma.$transaction(async (tx) => {
+    const campaign = await tx.smsCampaign.create({
+      data: { text: finalText, total, target, status: 'BANK', createdBy, finishedAt: new Date() },
+      select: { id: true },
+    });
+    await tx.smsLink.create({ data: { code, path: linkPath, campaignId: campaign.id } });
+    return { id: campaign.id, text: finalText };
+  });
+}
+
+/** تعداد «رسیده به گوشی» یک ارسال بانک شماره از گزارش sms.ir؛ false = چنین ارسالی نیست، رشته = خطا */
+export async function setBankDelivered(id: string, delivered: unknown): Promise<boolean | string> {
+  const count = Number(delivered);
+  if (!Number.isInteger(count) || count < 0) return 'تعداد رسیده به گوشی را درست وارد کنید';
+  const campaign = await prisma.smsCampaign.findUnique({ where: { id }, select: { status: true, total: true } });
+  if (!campaign || campaign.status !== 'BANK') return false;
+  if (count > campaign.total) return 'از تعداد گیرنده‌ها بیشتر است';
+  await prisma.smsCampaign.update({ where: { id }, data: { sent: count } });
+  return true;
+}
+
 /** لغو ارسال زمان‌داری که هنوز شروع نشده؛ false = پیدا نشد یا دیگر زمان‌دار نیست */
 export async function cancelCampaign(id: string): Promise<boolean> {
   const { count } = await prisma.smsCampaign.updateMany({

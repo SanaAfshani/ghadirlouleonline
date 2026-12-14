@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { Loader2, MousePointerClick, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { cn, faDigits, safeDecode } from '@/shared/lib/utils';
+import { cn, faDigits, latinDigits, safeDecode } from '@/shared/lib/utils';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { faDateLong } from '@/shared/lib/jalali';
-import { deliveryTone, timeLabel, type SmsCampaignRow } from './types';
+import { deliveryTone, inputCls, ltrStyle, timeLabel, type SmsCampaignRow } from './types';
 
 const STATUS: Record<SmsCampaignRow['status'], { label: string; cls: string }> = {
   SCHEDULED: { label: 'زمان‌دار', cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
@@ -16,7 +16,74 @@ const STATUS: Record<SmsCampaignRow['status'], { label: string; cls: string }> =
   FAILED: { label: 'متوقف شد', cls: 'bg-red-500/10 text-red-700 dark:text-red-400' },
   // ارسال‌های تصادفی قبلی از بانک شماره ملی پیامک (پیش از رفتن به sms.ir) — فقط برای سابقه
   BULK: { label: 'منطقه‌ای (ملی پیامک)', cls: 'bg-[var(--muted)] text-[var(--muted-foreground)]' },
+  BANK: { label: 'بانک شماره (sms.ir)', cls: 'bg-violet-500/10 text-violet-700 dark:text-violet-400' },
 };
+
+/** درصد ورود به سایت: کلیک لینک کوتاه نسبت به پیامک‌های رسیده به گوشی (یک رقم اعشار) */
+const clickRate = (clicks: number, delivered: number) => Math.round((clicks / delivered) * 1000) / 10;
+
+/**
+ * ارسال بانک شماره در پنل sms.ir: تعداد «رسیده به گوشی» را ادمین از گزارش همان ارسال در sms.ir وارد می‌کند
+ * (این ارسال API ندارد) تا درصد ورود به سایت از رسیده‌ها حساب شود.
+ */
+function BankStats({ c, onChanged }: { c: SmsCampaignRow; onChanged: () => void }) {
+  const [value, setValue] = useState(c.sent > 0 ? String(c.sent) : '');
+  const [saving, setSaving] = useState(false);
+  const delivered = Number(latinDigits(value));
+  const changed = value.trim() !== '' && delivered !== c.sent;
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/sms/campaigns/${encodeURIComponent(c.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delivered }),
+      });
+      const json = await res.json();
+      if (!json.success) toast.error(json.error || 'ثبت نشد');
+      else toast.success('تعداد رسیده ثبت شد');
+      onChanged();
+    } catch {
+      toast.error('خطا در ارتباط با سرور');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <span>{faDigits(c.total)} گیرنده در sms.ir</span>
+      {c.sent > 0 && (
+        <span>
+          <span className={cn('font-bold', deliveryTone.delivered)}>{faDigits(c.sent)} رسیده به گوشی</span>
+          {c.link && <span className="font-bold text-[var(--accent-text)]"> · ورود به سایت {faDigits(clickRate(c.link.clicks, c.sent))}٪</span>}
+        </span>
+      )}
+      <span className="flex items-center gap-1.5">
+        <label htmlFor={`bank-delivered-${c.id}`} className="text-[var(--muted-foreground)] whitespace-nowrap">رسیده به گوشی:</label>
+        <input
+          id={`bank-delivered-${c.id}`}
+          value={value}
+          onChange={(e) => setValue(e.target.value.replace(/[^\d۰-۹]/g, ''))}
+          inputMode="numeric"
+          placeholder="از گزارش sms.ir"
+          style={ltrStyle}
+          className={`${inputCls} h-8 w-28 text-xs`}
+        />
+        <button
+          type="button"
+          onClick={save}
+          disabled={!changed || saving}
+          className="h-8 px-2.5 rounded-lg bg-[var(--foreground)] text-[var(--background)] font-bold disabled:opacity-40 inline-flex items-center"
+        >
+          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'ثبت'}
+        </button>
+      </span>
+      <span className="text-[var(--muted-foreground)]">{timeLabel.format(new Date(c.createdAt))}</span>
+    </>
+  );
+}
 
 /** ارسال‌های زمان‌دار در انتظار (با لغو) و ارسال‌های اخیر با آمار کلیک و درخواست لینک کوتاه */
 export function SmsCampaignHistory({ campaigns, onChanged }: { campaigns: SmsCampaignRow[]; onChanged: () => void }) {
@@ -57,7 +124,7 @@ export function SmsCampaignHistory({ campaigns, onChanged }: { campaigns: SmsCam
           <li key={c.id} className="p-3 sm:p-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-start">
             <div className="min-w-0">
               <p className="text-sm leading-7 whitespace-pre-wrap break-words line-clamp-3">{c.text}</p>
-              {c.target && <p className="mt-1 text-xs font-bold">تصادفی: {c.target}</p>}
+              {c.target && <p className="mt-1 text-xs font-bold">{c.status === 'BANK' ? 'بانک شماره' : 'تصادفی'}: {c.target}</p>}
               {c.error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{c.error}</p>}
               {c.link && (
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs num">
@@ -86,6 +153,8 @@ export function SmsCampaignHistory({ campaigns, onChanged }: { campaigns: SmsCam
                     لغو ارسال
                   </button>
                 </>
+              ) : c.status === 'BANK' ? (
+                <BankStats c={c} onChanged={onChanged} />
               ) : (
                 <>
                   <span>

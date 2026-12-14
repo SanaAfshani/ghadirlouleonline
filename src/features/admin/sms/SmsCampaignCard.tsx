@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CalendarClock, Check, Loader2, Megaphone, Users } from 'lucide-react';
+import { CalendarClock, Check, Copy, Loader2, Megaphone, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { cn, faDigits } from '@/shared/lib/utils';
+import { cn, faDigits, latinDigits } from '@/shared/lib/utils';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import {
   MAX_CAMPAIGN_TEXT,
@@ -93,7 +93,13 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
   const [mode, setMode] = useState<'now' | 'scheduled'>(prefill ? 'scheduled' : 'now');
   const [scheduledAt, setScheduledAt] = useState<string | null>(prefill?.scheduledAt ?? null);
   const [sending, setSending] = useState(false);
-  const scheduled = mode === 'scheduled';
+  // bank: ارسال بانک شماره در پنل sms.ir — این‌جا فقط متن با لینک کوتاه ساخته و ثبت می‌شود
+  const [audience, setAudience] = useState<'site' | 'bank'>('site');
+  const [bankTarget, setBankTarget] = useState('');
+  const [bankTotal, setBankTotal] = useState('');
+  const [bankText, setBankText] = useState<string | null>(null);
+  const bank = audience === 'bank';
+  const scheduled = !bank && mode === 'scheduled';
 
   // پارامترهای پیش‌پر از آدرس پاک می‌شوند تا با رفرش صفحه دوباره پر نشوند
   useEffect(() => {
@@ -110,9 +116,10 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
   const { chars, parts } = smsParts(finalText);
   const list = parseMobileList(manual);
   // سقف تقریبی؛ شماره‌های مشترک دستی و مشتری‌ها در سرور یکی می‌شوند
-  const recipients = (includeCustomers ? customers : 0) + list.valid.length;
-  // فقط ارسال فوری منتظر ارسال در جریان می‌ماند؛ زمان‌دار هر وقت ثبت می‌شود
-  const busy = !scheduled && campaigns.some((c) => c.status === 'SENDING');
+  const bankCount = Number(latinDigits(bankTotal)) || 0;
+  const recipients = bank ? bankCount : (includeCustomers ? customers : 0) + list.valid.length;
+  // فقط ارسال فوری منتظر ارسال در جریان می‌ماند؛ زمان‌دار و بانک شماره هر وقت ثبت می‌شوند
+  const busy = !bank && !scheduled && campaigns.some((c) => c.status === 'SENDING');
 
   // قالب‌های متن همین نوع محتوا (یا عمومی برای لینک دلخواه / بدون لینک)
   const templateKind = contentSource ? source : null;
@@ -137,7 +144,22 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
     setText(contentSmsText(templateKind, contentTitle, id));
   };
 
-  const problem = blocked
+  // بانک شماره از خود پنل sms.ir فرستاده می‌شود؛ اتصال API این‌جا لازم نیست
+  const bankProblem = !bank
+    ? null
+    : !linkPath
+      ? 'برای شمردن ورود به سایت، از قدم ۱ صفحه‌ای از سایت را انتخاب کنید'
+      : !text.trim()
+        ? 'متن پیامک خالی است'
+        : !bankTarget.trim()
+          ? 'منطقه یا صنف ارسال را بنویسید'
+          : !bankCount
+            ? 'تعداد گیرنده‌ها را بنویسید'
+            : null;
+
+  const problem = bank
+    ? bankProblem
+    : blocked
     ? null
     : missingContent
       ? 'یک مورد از فهرست انتخاب کنید'
@@ -152,6 +174,36 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
             : scheduled && !scheduledAt
               ? 'زمان ارسال را انتخاب کنید'
               : null;
+
+  /** چیزی ارسال نمی‌شود: ثبت + متن نهایی با لینک کوتاه اختصاصی برای چسباندن در sms.ir */
+  const createBankText = async () => {
+    setSending(true);
+    try {
+      const res = await fetch('/api/admin/sms/campaigns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'bank', text, link, target: bankTarget, total: bankCount }),
+      });
+      const json = await res.json();
+      if (!json.success) return toast.error(json.error || 'ثبت نشد');
+      setBankText(json.data.text);
+      onStarted();
+    } catch {
+      toast.error('خطا در ارتباط با سرور');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const copyBankText = async () => {
+    if (!bankText) return;
+    try {
+      await navigator.clipboard.writeText(bankText);
+      toast.success('متن کپی شد؛ در sms.ir بچسبانید');
+    } catch {
+      toast.error('کپی نشد؛ متن را دستی انتخاب کنید');
+    }
+  };
 
   const start = async () => {
     const cost = `به حداکثر ${faDigits(recipients)} شماره، هر پیام ${faDigits(parts)} بخش (حدود ${faDigits(recipients * parts)} پیامک از اعتبار پنل).`;
@@ -264,6 +316,59 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
           </Step>
 
           <Step n={3} title="گیرنده‌ها">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="نوع گیرنده‌ها">
+              {(['site', 'bank'] as const).map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => {
+                    setAudience(a);
+                    setBankText(null);
+                  }}
+                  aria-pressed={audience === a}
+                  className={cn(
+                    'h-10 px-4 rounded-xl text-sm font-bold',
+                    audience === a ? 'bg-[var(--foreground)] text-[var(--background)]' : 'bg-[var(--muted)] text-[var(--muted-foreground)]',
+                  )}
+                >
+                  {a === 'site' ? 'مشتری‌ها و شماره‌های خودمان' : 'بانک شماره sms.ir'}
+                </button>
+              ))}
+            </div>
+            {bank ? (
+              <div className="space-y-3">
+                <p className="text-xs text-[var(--muted-foreground)] leading-6">
+                  ارسال بانک شماره را خود پنل sms.ir انجام می‌دهد. این‌جا متن نهایی با یک لینک کوتاه اختصاصی ساخته می‌شود تا کلیک‌ها و درخواست‌های بعد از کلیک همین ارسال شمرده شود.
+                  پیشنهاد: به‌جای «تصادفی استانی»، صنف‌های مرتبط را انتخاب کنید (خدمات مهندسی، ساختمان، تجهیزات عمرانی، کشاورزی، باغبانی) — نیمی از شماره‌های تصادفی در لیست سیاه تبلیغات‌اند.
+                </p>
+                <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
+                  <div>
+                    <label htmlFor="sms-bank-target" className="block text-xs text-[var(--muted-foreground)] mb-1">منطقه یا صنف (برای گزارش)</label>
+                    <input
+                      id="sms-bank-target"
+                      value={bankTarget}
+                      onChange={(e) => setBankTarget(e.target.value)}
+                      maxLength={120}
+                      placeholder="مثلاً: خدمات مهندسی — خراسان رضوی"
+                      className={`${inputCls} h-11 text-sm`}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="sms-bank-total" className="block text-xs text-[var(--muted-foreground)] mb-1">تعداد گیرنده</label>
+                    <input
+                      id="sms-bank-total"
+                      value={bankTotal}
+                      onChange={(e) => setBankTotal(e.target.value.replace(/[^\d۰-۹]/g, ''))}
+                      inputMode="numeric"
+                      placeholder="200"
+                      style={ltrStyle}
+                      className={`${inputCls} h-11 text-sm`}
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+            <>
             <label className="flex items-center gap-2 text-sm cursor-pointer">
               <input type="checkbox" checked={includeCustomers} onChange={(e) => setIncludeCustomers(e.target.checked)} className="w-4 h-4 accent-[var(--accent)]" />
               مشتری‌های سایت (فرم مشاوره/تماس و پیش‌فاکتور) — <span className="num font-bold">{faDigits(customers)}</span> شماره
@@ -286,8 +391,11 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
                 </p>
               )}
             </div>
+            </>
+            )}
           </Step>
 
+          {!bank && (
           <Step n={4} title="زمان ارسال" hint="بهترین زمان: شنبه تا چهارشنبه، ۹ تا ۱۲ یا ۱۶ تا ۱۹.">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="زمان ارسال">
               {(['now', 'scheduled'] as const).map((m) => (
@@ -317,6 +425,7 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
               />
             )}
           </Step>
+          )}
         </div>
 
         <aside className="lg:sticky lg:top-4 self-start space-y-4" aria-label="پیش‌نمایش و ارسال">
@@ -333,10 +442,21 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
             </div>
             <div className="flex justify-between gap-2">
               <dt className="text-[var(--muted-foreground)]">زمان</dt>
-              <dd className="font-bold text-end">{scheduled ? (scheduledAt ? faDateLong(scheduledAt) : '—') : 'همین الان'}</dd>
+              <dd className="font-bold text-end">{bank ? 'از پنل sms.ir' : scheduled ? (scheduledAt ? faDateLong(scheduledAt) : '—') : 'همین الان'}</dd>
             </div>
           </dl>
 
+          {bank ? (
+            <button
+              type="button"
+              onClick={createBankText}
+              disabled={Boolean(problem) || sending}
+              className="w-full h-12 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
+            >
+              {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Copy className="w-4 h-4" />}
+              ساخت متن برای sms.ir
+            </button>
+          ) : (
           <button
             type="button"
             onClick={start}
@@ -346,11 +466,23 @@ export function SmsCampaignCard({ blocked, line, customers, campaigns, onStarted
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : scheduled ? <CalendarClock className="w-4 h-4" /> : <Megaphone className="w-4 h-4" />}
             {busy ? 'ارسال قبلی در جریان است' : scheduled ? 'زمان‌بندی ارسال' : 'ارسال'}
           </button>
+          )}
           {/* دلیل غیرفعال بودن همیشه کنار خود دکمه — قبلاً «اتصال/خط تنظیم نشده» فقط بالای کارت بود و دیده نمی‌شد */}
-          {(blocked || problem) && (
-            <p className={cn('text-center text-xs leading-6', blocked ? 'text-amber-700 dark:text-amber-400 font-bold' : 'text-[var(--muted-foreground)]')}>
-              {blocked ?? problem}
+          {((!bank && blocked) || problem) && (
+            <p className={cn('text-center text-xs leading-6', !bank && blocked ? 'text-amber-700 dark:text-amber-400 font-bold' : 'text-[var(--muted-foreground)]')}>
+              {(!bank && blocked) || problem}
             </p>
+          )}
+          {bank && bankText && (
+            <div className="rounded-xl border border-violet-500/40 bg-violet-500/5 p-3 space-y-2" aria-live="polite">
+              <p className="text-xs font-bold leading-6">متن نهایی با لینک اختصاصی — همین را در sms.ir ← ارسال به بانک شماره بچسبانید:</p>
+              <textarea readOnly value={bankText} rows={7} aria-label="متن نهایی برای sms.ir" className={`${inputCls} py-2 text-xs leading-6 resize-none`} onFocus={(e) => e.currentTarget.select()} />
+              <button type="button" onClick={copyBankText} className="w-full h-10 rounded-lg bg-[var(--foreground)] text-[var(--background)] text-sm font-bold flex items-center justify-center gap-1.5">
+                <Copy className="w-4 h-4" />
+                کپی متن
+              </button>
+              <p className="text-[11px] text-[var(--muted-foreground)] leading-5">بعد از ارسال، تعداد «رسیده به گوشی» را از گزارش sms.ir در فهرست پایین وارد کنید تا درصد ورود به سایت حساب شود.</p>
+            </div>
           )}
         </aside>
       </div>
