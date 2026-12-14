@@ -21,16 +21,6 @@ export function newLinkCode(): string {
   return Array.from({ length: SHORT_CODE_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 }
 
-/** یک کلیک ثبت می‌کند و مسیر مقصد را برمی‌گرداند؛ null = چنین لینکی نیست */
-export async function recordSmsClick(code: string): Promise<string | null> {
-  if (!isLinkCode(code)) return null;
-  // update روی کد ناموجود خطای Prisma در لاگ سرور می‌نوشت (هر لینک اشتباه‌تایپ‌شده)؛ اول پیدا، بعد شمارش
-  const link = await prisma.smsLink.findUnique({ where: { code }, select: { path: true } });
-  if (!link) return null;
-  await prisma.smsLink.update({ where: { code }, data: { clicks: { increment: 1 } } });
-  return link.path;
-}
-
 /** درخواست تازه مشتری؛ اگر قبلاً از لینک پیامک آمده بود به همان لینک نسبت داده می‌شود */
 export async function recordSmsLead(ref: string | undefined) {
   if (!ref || !isLinkCode(ref)) return;

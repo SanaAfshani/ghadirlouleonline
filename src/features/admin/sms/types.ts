@@ -15,7 +15,7 @@ export type SmsCampaignRow = {
   scheduledAt: string | null;
   finishedAt: string | null;
   /** لینک کوتاه همین ارسال و آمارش؛ null = بدون لینک */
-  link: { path: string; clicks: number; leads: number } | null;
+  link: { code: string; path: string; clicks: number; leads: number } | null;
   /** شرح منطقه/صنف ارسال بانک شماره (BULK: ملی پیامک قبلی، BANK: پنل sms.ir)؛ برای ارسال‌های خط اختصاصی خالی */
   target: string;
   /** خلاصه وضعیت تحویل گیرنده‌ها؛ null = شناسه ارسالی ثبت نشده */

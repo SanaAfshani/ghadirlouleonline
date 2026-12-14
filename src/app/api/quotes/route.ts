@@ -16,6 +16,7 @@ import { getMarketNow } from '@/shared/lib/price-board';
 import { itemLabel } from '@/shared/lib/price-item';
 import { notifyQuoteRequested } from '@/shared/lib/sms';
 import { recordSmsLead, SMS_REF_COOKIE } from '@/shared/lib/sms-links';
+import { recordSmsJourneyEvent, SMS_VISIT_COOKIE } from '@/shared/lib/sms-journeys';
 
 const MAX_ITEMS = 40;
 
@@ -113,6 +114,7 @@ export async function POST(request: NextRequest) {
 
     await recordLead('form', sourcePath ?? '', `پیش‌فاکتور ${quote.number}`).catch((e) => console.error('Lead record error:', e));
     await recordSmsLead(request.cookies.get(SMS_REF_COOKIE)?.value).catch((e) => console.error('SMS lead record error:', e));
+    await recordSmsJourneyEvent(request.cookies.get(SMS_VISIT_COOKIE)?.value, 'quote', sourcePath).catch((e) => console.error('SMS journey lead error:', e));
     // پیامک بعد از پاسخ — کندی یا خطای پنل پیامک ثبت درخواست را معطل نمی‌کند
     after(() => notifyQuoteRequested(quote));
 

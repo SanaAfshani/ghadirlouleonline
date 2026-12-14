@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
     // آمار لینک کوتاه هر ارسال (کلیک و درخواست بعد از کلیک)
     const links = await prisma.smsLink.findMany({
       where: { campaignId: { in: campaigns.map((c) => c.id) } },
-      select: { campaignId: true, path: true, clicks: true, leads: true },
+      select: { campaignId: true, code: true, path: true, clicks: true, leads: true },
     });
     const linkOf = new Map(links.map(({ campaignId, ...link }) => [campaignId, link]));
 

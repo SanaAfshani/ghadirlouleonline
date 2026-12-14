@@ -8,6 +8,7 @@ import { SiteSettingsProvider } from '@/shared/providers/SiteSettingsProvider';
 import { ConsultProvider } from '@/features/consult/ConsultProvider';
 import { QuoteCartProvider } from '@/features/quotes/QuoteCartProvider';
 import { LeadTracker } from '@/features/leads/LeadTracker';
+import { SmsJourneyTracker } from '@/features/leads/SmsJourneyTracker';
 import { RouteSkeleton } from '@/shared/ui/RouteSkeleton';
 import { ImageGuard } from '@/shared/ui/ImageGuard';
 import { resolveLocale } from '@/shared/i18n/server';
@@ -63,6 +64,7 @@ export default async function MainLayout({
             <MobileBottomNav />
             <FloatingContact />
             <LeadTracker />
+            <SmsJourneyTracker />
           </QuoteCartProvider>
         </ConsultProvider>
       </div>

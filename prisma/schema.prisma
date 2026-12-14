@@ -294,6 +294,32 @@ model SmsLink {
   @@index([campaignId])
 }
 
+/// هر باز شدن لینک کوتاه پیامک (/s/<code>) — مسیر بازدیدکننده در SmsVisitEvent (lib/sms-journeys.ts).
+/// بدون IP، شماره یا user-agent کامل؛ فقط نوع دستگاه.
+model SmsVisit {
+  id        String   @id @default(cuid())
+  code      String
+  /// ok | bot (پیش‌نمایش‌گر لینک در پیام‌رسان‌ها) | invalid (کد ناموجود یا اشتباه‌تایپ‌شده)
+  status    String
+  /// mobile | tablet | desktop | '' برای bot/invalid
+  device    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([code, createdAt])
+  @@index([createdAt])
+}
+
+/// قدم‌های مسیر یک بازدید پیامکی: view صفحه، phone/whatsapp کلیک، form فرم مشاوره/تماس، quote درخواست پیش‌فاکتور
+model SmsVisitEvent {
+  id        String   @id @default(cuid())
+  visitId   String
+  type      String
+  path      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([visitId, createdAt])
+}
+
 /// آدرس‌های قدیمی که به آدرس جدید منتقل شده‌اند (ریدایرکت دائمی).
 /// با تغییر اسلاگ در پنل ادمین خودکار ثبت می‌شود تا لینک‌های قبلی و رتبه گوگل از بین نرود.
 model Redirect {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Loader2, MousePointerClick, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn, faDigits, latinDigits, safeDecode } from '@/shared/lib/utils';
@@ -134,6 +135,11 @@ export function SmsCampaignHistory({ campaigns, onChanged }: { campaigns: SmsCam
                   </span>
                   <span className="font-bold text-emerald-700 dark:text-emerald-400">{faDigits(c.link.leads)} درخواست بعد از کلیک</span>
                   <span className="text-[var(--muted-foreground)] truncate max-w-full" dir="ltr">{safeDecode(c.link.path)}</span>
+                  {c.link.clicks > 0 && (
+                    <Link href={`/admin/sms/journeys?code=${c.link.code}`} className="font-bold text-[var(--accent-text)] hover:underline">
+                      مسیر بازدیدکننده‌ها
+                    </Link>
+                  )}
                 </p>
               )}
             </div>

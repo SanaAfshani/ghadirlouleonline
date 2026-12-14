@@ -3,6 +3,7 @@ import type { Prisma } from '@/generated/prisma/client';
 import { FATAL_SMS_ERRORS, SmsError, getSmsConfig, isSmsConfigured, sendText } from '@/shared/lib/sms';
 import { newLinkCode } from '@/shared/lib/sms-links';
 import { refreshDeliveries } from '@/shared/lib/sms-delivery';
+import { pruneOldSmsVisits } from '@/shared/lib/sms-journeys';
 import {
   MAX_CAMPAIGN_RECIPIENTS,
   MAX_CAMPAIGN_TEXT,
@@ -217,6 +218,7 @@ export function startSmsScheduler() {
       await expireStaleCampaigns();
       await runDueCampaigns();
       await refreshDeliveries();
+      await pruneOldSmsVisits();
     } catch (error) {
       console.error('[sms] scheduler tick failed:', error);
     } finally {

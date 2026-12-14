@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, KeyRound, Loader2, RefreshCw, Wallet, XCircle } from 'lucide-react';
+import Link from 'next/link';
+import { CheckCircle2, KeyRound, Loader2, RefreshCw, Route, Wallet, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn, faDigits } from '@/shared/lib/utils';
 import { SMS_DELIVERY, SMS_TEMPLATES, deliveryGroup, type SmsTemplateKey } from '@/shared/lib/sms-config';
@@ -98,15 +99,24 @@ export default function AdminSmsPage() {
             خبر درخواست مشاوره و پیش‌فاکتور به مدیر، پیامک‌های سفارش به مشتری و ارسال گروهی تبلیغاتی
           </p>
         </div>
-        <button
-          type="button"
-          onClick={refresh}
-          disabled={refreshing}
-          className="h-10 px-4 rounded-xl border border-[var(--border)] text-sm font-bold flex items-center gap-1.5 hover:border-[var(--accent)] disabled:opacity-50"
-        >
-          <RefreshCw className={cn('w-4 h-4', refreshing && 'animate-spin')} />
-          به‌روزرسانی
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/sms/journeys"
+            className="h-10 px-4 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] text-sm font-bold flex items-center gap-1.5"
+          >
+            <Route className="w-4 h-4" />
+            مسیر ورود از پیامک
+          </Link>
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={refreshing}
+            className="h-10 px-4 rounded-xl border border-[var(--border)] text-sm font-bold flex items-center gap-1.5 hover:border-[var(--accent)] disabled:opacity-50"
+          >
+            <RefreshCw className={cn('w-4 h-4', refreshing && 'animate-spin')} />
+            به‌روزرسانی
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

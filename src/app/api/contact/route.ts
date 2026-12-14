@@ -5,6 +5,7 @@ import { recordLead } from '@/shared/lib/lead-events';
 import { cleanPath } from '@/shared/lib/leads';
 import { notifyConsultRequested } from '@/shared/lib/sms';
 import { recordSmsLead, SMS_REF_COOKIE } from '@/shared/lib/sms-links';
+import { recordSmsJourneyEvent, SMS_VISIT_COOKIE } from '@/shared/lib/sms-journeys';
 
 export async function GET(request: NextRequest) {
   const auth = requireAdmin(request);
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest) {
     await recordLead('form', sourcePath ?? '', typeof subject === 'string' ? subject : '').catch((e) => console.error('Lead record error:', e));
     // مشتری از لینک پیامک گروهی آمده بود؟ (کوکی sms_ref) — برای «درخواست» در گزارش همان ارسال
     await recordSmsLead(request.cookies.get(SMS_REF_COOKIE)?.value).catch((e) => console.error('SMS lead record error:', e));
+    await recordSmsJourneyEvent(request.cookies.get(SMS_VISIT_COOKIE)?.value, 'form', sourcePath).catch((e) => console.error('SMS journey lead error:', e));
     // پیامک خبر به مدیر بعد از پاسخ — کندی یا خطای پنل پیامک ثبت پیام مشتری را معطل نمی‌کند
     after(() => notifyConsultRequested(msg));
 
