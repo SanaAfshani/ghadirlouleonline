@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { isAdmin, requireAdmin } from '@/shared/lib/admin-auth';
+import { objectStorage, uploadedPdfKey } from '@/shared/lib/object-storage';
 
 export const maxDuration = 60;
 
@@ -77,15 +79,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, url: blob.url });
     }
 
-    // Local filesystem
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
     const timestamp = Date.now();
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    // پسوند همیشه .pdf کوچک (اسکنرها SCAN001.PDF یا بی‌پسوند می‌دهند) — مسیر سرو فقط .pdf را می‌پذیرد
+    const name = `${timestamp}-${safeName.replace(/\.pdf$/i, '')}.pdf`;
+
+    // سرویس رانفلر دیسک دائمی ندارد: فایلی که در public نوشته شود با دیپلوی بعدی پاک می‌شد.
+    // در فضای ابری ذخیره می‌شود و همان آدرس /uploads/pdfs/... را src/app/uploads/pdfs/[file] از آن‌جا می‌دهد
+    const storage = objectStorage();
+    if (storage) {
+      await storage.s3.send(new PutObjectCommand({
+        Bucket: storage.bucket,
+        Key: uploadedPdfKey(name),
+        Body: buffer,
+        ContentType: 'application/pdf',
+      }));
+      return NextResponse.json({ success: true, url: `/uploads/pdfs/${name}` });
+    }
+
+    // Local filesystem (محیط محلی بدون کلید فضای ابری)
     const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'pdfs');
     await mkdir(uploadDir, { recursive: true });
-    await writeFile(path.join(uploadDir, `${timestamp}-${safeName}`), buffer);
-    return NextResponse.json({ success: true, url: `/uploads/pdfs/${timestamp}-${safeName}` });
+    await writeFile(path.join(uploadDir, name), buffer);
+    return NextResponse.json({ success: true, url: `/uploads/pdfs/${name}` });
 
   } catch (err) {
     console.error('PDF upload error:', err);

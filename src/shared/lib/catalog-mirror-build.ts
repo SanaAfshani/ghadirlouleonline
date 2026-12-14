@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { PutObjectCommand } from '@aws-sdk/client-s3';
 import sharp from 'sharp';
 import { siteConfig } from '@/shared/config/site';
+import { objectStorage } from '@/shared/lib/object-storage';
 import type { MirrorCatalog } from '@/shared/lib/catalog-mirror-data';
 
 /**
@@ -399,9 +400,9 @@ export function mirrorIndexUrl(version?: string): string | null {
 
 /** آپلود به فضای ابری با کلیدهای CATALOG_MIRROR_* (فقط سمت سرور / اسکریپت؛ هیچ‌وقت NEXT_PUBLIC نیستند) */
 export async function uploadMirrorFiles(files: MirrorFile[], onFile?: (key: string) => void): Promise<void> {
-  const { CATALOG_MIRROR_S3_ENDPOINT: endpoint, CATALOG_MIRROR_BUCKET: bucket, CATALOG_MIRROR_ACCESS_KEY: accessKeyId, CATALOG_MIRROR_SECRET_KEY: secretAccessKey } = process.env;
-  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) throw new Error('کلیدهای فضای ابری (CATALOG_MIRROR_*) روی سرور تنظیم نشده‌اند');
-  const s3 = new S3Client({ endpoint, region: 'us-east-1', forcePathStyle: true, credentials: { accessKeyId, secretAccessKey } });
+  const storage = objectStorage();
+  if (!storage) throw new Error('کلیدهای فضای ابری (CATALOG_MIRROR_*) روی سرور تنظیم نشده‌اند');
+  const { s3, bucket } = storage;
   // اول فایل‌های هر کاتالوگ، بعد فهرست: فهرست هیچ‌وقت به صفحه‌ای اشاره نمی‌کند که هنوز آپلود نشده
   const ordered = [...files.filter((f) => f.key !== 'index.html'), ...files.filter((f) => f.key === 'index.html')];
   for (const f of ordered) {
