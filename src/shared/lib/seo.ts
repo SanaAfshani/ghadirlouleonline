@@ -143,7 +143,9 @@ export function organizationSchema(s: ContactSettings) {
       })),
       { '@type': 'ContactPoint', telephone: e164(s.mobile), contactType: 'customer service', areaServed: 'IR', availableLanguage: ['fa'] },
     ],
-    sameAs: [s.mapUrl, s.whatsappUrl, s.rubikaUrl].filter(Boolean),
+    // mapUrl عمداً نیست: صفحه گوگل مپ کارخانه (قدیر لوله پاسارگاد) است، نه پروفایل خود این کسب‌وکار؛
+    // sameAs یعنی «همین موجودیت» و آن را به موتورهای جست‌وجو و هوش مصنوعی اشتباه معرفی می‌کرد. نقشه کارخانه در hasMap مکان کارخانه است.
+    sameAs: [s.whatsappUrl, s.rubikaUrl].filter(Boolean),
   };
 }
 
@@ -189,7 +191,8 @@ export function localBusinessSchema(s: ContactSettings) {
         name: factory.name,
         url: absoluteUrl(localizePath('/contact', s.locale)),
         image: absoluteUrl(s.logo),
-        telephone: phones[0] ?? e164(s.phone),
+        // تلفن عمداً نیست: این گره همان صفحه گوگل مپ کارخانه است (hasMap) که شماره خودش را دارد؛
+        // شماره فروش ما این‌جا نام/آدرس/تلفن کارخانه را برای موتورهای جست‌وجو ناهمخوان می‌کرد
         description:
           s.locale === 'fa'
             ? `کارخانه تولید لوله دوجداره پلی اتیلن و انبار ${s.legalName}`
