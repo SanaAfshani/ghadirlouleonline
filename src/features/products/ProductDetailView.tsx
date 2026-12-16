@@ -155,6 +155,15 @@ const SUPPLY_TONE: Record<SupplyStatus, string> = {
   pending: 'bg-[var(--muted)] text-[var(--muted-foreground)]',
 };
 
+/**
+ * عرض واقعی عکس اصلی: موبایل تمام‌عرض؛ دسکتاپ نیمی از container-main (حداکثر ۱۲۸۰ منهای حاشیه) ≈ ۵۷۰ پیکسل.
+ * 50vw روی صفحه پهن بیش از نیاز بزرگ می‌خواست. هر دو گالری (موبایل و دسکتاپ) همین را دارند تا عکس priority
+ * گالریِ پنهان همان آدرس گالری نمایان شود و دو بار دانلود نشود.
+ */
+const GALLERY_SIZES = '(max-width: 1024px) 100vw, 600px';
+/** اگر رویداد بارگذاری عکس اول نرسید، بقیه عکس‌ها بعد از این مدت در هر حال بارگذاری می‌شوند */
+const REST_IMAGES_FALLBACK_MS = 4000;
+
 function Gallery({ images, name }: { images: string[]; name: string }) {
   const locale = useLocale();
   const t = useMessages(messages);
@@ -162,6 +171,29 @@ function Gallery({ images, name }: { images: string[]; name: string }) {
   const alt = (i: number) => (i === 0 ? name : fill(t.imageAlt, { name, n: n(i) }));
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState<number | null>(null);
+  // بقیه عکس‌های گالری دسکتاپ بعد از نمایش عکس اول: قبلاً همه (تا ۲۴ عکس) هم‌زمان درخواست می‌شدند و عکس اول
+  // پشت ساختِ بقیه روی سرور منتظر می‌ماند (عکس اصلی صفحه محصول تا ۷ ثانیه)
+  const [restReady, setRestReady] = useState(false);
+  // عکس اول با HTML و preload می‌آید و اغلب پیش از hydrate شدن React کامل شده، پس onLoad ری‌اکت صدا زده نمی‌شود:
+  // اگر کامل است همان لحظه، وگرنه با رویداد load/error خود عنصر. decode() در تب پنهان هرگز تمام نمی‌شد.
+  // سقف زمانی: بقیه عکس‌ها در هر حال بعد از چند ثانیه می‌آیند تا هیچ اسلایدی خالی نماند
+  const firstImageRef = useCallback((img: HTMLImageElement | null) => {
+    if (!img) return;
+    const ready = () => setRestReady(true);
+    // complete یعنی تلاش بارگذاری تمام شده (موفق یا خطا) — رویداد load/error آن دیگر تکرار نمی‌شود
+    if (img.complete) {
+      ready();
+      return;
+    }
+    img.addEventListener('load', ready, { once: true });
+    img.addEventListener('error', ready, { once: true });
+    const timer = setTimeout(ready, REST_IMAGES_FALLBACK_MS);
+    return () => {
+      img.removeEventListener('load', ready);
+      img.removeEventListener('error', ready);
+      clearTimeout(timer);
+    };
+  }, []);
   const closeZoom = useCallback(() => setZoom(null), []);
 
   if (!images.length) {
@@ -182,7 +214,12 @@ function Gallery({ images, name }: { images: string[]; name: string }) {
         >
           {images.map((src, i) => (
             <button key={src} type="button" onClick={() => setZoom(i)} aria-label={fill(t.zoomImageN, { n: n(i) })} className="relative block w-full aspect-[4/3] bg-[var(--muted)] cursor-zoom-in">
-              <Image src={src} alt={alt(i)} fill sizes="100vw" quality={90} className="object-cover" priority={i === 0} />
+              {/* همان sizes نسخه دسکتاپ: این گالری در دسکتاپ پنهان است ولی عکس priority آن باز دانلود می‌شد؛
+                  با 100vw روی صفحه ۱۹۲۰ رتینا نسخه ۳۸۴۰ پیکسلی جدا می‌خواست (۱۲ ثانیه ساخت روی سرور) */}
+              {/* گالری پنهانِ هر اندازه صفحه هم عکس‌هایش را می‌گرفت؛ بقیه اسلایدها بعد از عکس اول (restReady) */}
+              {(i === 0 || i === active || restReady) && (
+                <Image src={src} alt={alt(i)} fill sizes={GALLERY_SIZES} quality={90} className="object-cover" priority={i === 0} ref={i === 0 ? firstImageRef : undefined} />
+              )}
             </button>
           ))}
         </div>
@@ -198,9 +235,9 @@ function Gallery({ images, name }: { images: string[]; name: string }) {
       {/* دسکتاپ: تصویر اصلی + بندانگشتی */}
       <div className="hidden lg:block">
         <button type="button" onClick={() => setZoom(active)} aria-label={t.zoomImage} className="relative block w-full aspect-[4/3] rounded-3xl overflow-hidden bg-[var(--muted)] border border-[var(--border)] cursor-zoom-in">
-          {/* همه عکس‌ها روی هم و از اول بارگذاری می‌شوند؛ کلیک روی بندانگشتی فقط عکس آماده را نشان می‌دهد —
+          {/* همه عکس‌ها روی هم و بلافاصله بعد از عکس اول بارگذاری می‌شوند؛ کلیک روی بندانگشتی فقط عکس آماده را نشان می‌دهد —
               قبلاً با هر کلیک آدرس عکس عوض می‌شد و تا ساخت نسخه جدید روی سرور منتظر می‌ماند */}
-          {images.map((src, i) => (
+          {images.map((src, i) => (i === 0 || i === active || restReady) && (
             <Image
               key={src}
               src={src}
@@ -209,9 +246,10 @@ function Gallery({ images, name }: { images: string[]; name: string }) {
               alt={alt(i)}
               aria-hidden={i !== active}
               fill
-              sizes="(max-width: 1024px) 100vw, 50vw"
+              sizes={GALLERY_SIZES}
               quality={90}
               priority={i === 0}
+              ref={i === 0 ? firstImageRef : undefined}
               className={cn('object-cover transition-opacity duration-200', i === active ? 'opacity-100' : 'opacity-0')}
             />
           ))}
