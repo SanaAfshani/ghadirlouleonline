@@ -15,7 +15,7 @@ export async function register() {
   }
 
   // انتقال یک‌باره محتوا (shared/lib/content-sync) — در پس‌زمینه تا بالا آمدن سرور منتظر آپلود عکس‌ها نماند
-  const { syncContent, syncPriceTitles, syncSepticMainPhoto, syncVatOff, syncVatOffIssued, syncCertificates, syncExclusiveText, syncGeneratedImages, syncBrandSpelling } = await import('@/shared/lib/content-sync');
+  const { syncContent, syncPriceTitles, syncSepticMainPhoto, syncVatOff, syncVatOffIssued, syncCertificates, syncRenewalCertificate, syncExclusiveText, syncGeneratedImages, syncBrandSpelling } = await import('@/shared/lib/content-sync');
   syncContent()
     .then((result) => console.log('[content-sync]', result))
     .catch((error) => console.error('[content-sync] failed, will retry on next start:', error));
@@ -27,7 +27,11 @@ export async function register() {
     .catch((error) => console.error('[septic-photo] failed, will retry on next start:', error));
   syncCertificates()
     .then((result) => console.log('[certificates]', result))
-    .catch((error) => console.error('[certificates] failed, will retry on next start:', error));
+    .catch((error) => console.error('[certificates] failed, will retry on next start:', error))
+    // بعد از syncCertificates: روی همان تنظیم certificates می‌نویسد
+    .then(() => syncRenewalCertificate())
+    .then((result) => console.log('[cert-renewal]', result))
+    .catch((error) => console.error('[cert-renewal] failed, will retry on next start:', error));
   syncExclusiveText()
     .then((result) => console.log('[exclusive-text]', result))
     .catch((error) => console.error('[exclusive-text] failed, will retry on next start:', error));

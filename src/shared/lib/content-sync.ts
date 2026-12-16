@@ -276,12 +276,15 @@ export async function syncVatOffIssued() {
   return `${updatedQuotes} quotes and ${notes.length} quote rows without VAT`;
 }
 
+const RENEWAL_ID = 'certisiri9116renew202612z';
+const RENEWAL_TITLE = 'پروانه علامت استاندارد اجباری سامانه‌های لوله‌گذاری پلاستیکی مدفون با دیواره ساختمند (پلی اتیلن، تمدید ۱۴۰۱)';
+const RENEWAL_TITLE_EN = 'Mandatory standard mark licence for buried structured-wall polyethylene plastic piping systems (renewed 2022)';
 const CERTIFICATES_KEY = 'certificates_2026_10';
 const CERT_DIR = path.join(process.cwd(), 'content', 'certs');
 /** گواهینامه‌های قدیر لوله پاسارگاد (عکس‌ها تمیز شده: بدون نوار گوشی/مرورگر، ISO صاف شده). شناسه ثابت تا اجرای دوباره تکراری نسازد */
 const CERTIFICATES = [
   { file: 'iso-9001', id: 'certiso9001z2026100000000', title: 'گواهینامه ISO 9001:2015 سیستم مدیریت کیفیت قدیر لوله پاسارگاد', code: 'ISO 9001:2015 · QMS2038021125' },
-  { file: 'isiri-9116-renewal', id: 'certisiri9116renewz000000', title: 'پروانه علامت استاندارد اجباری لوله‌های پلی اتیلن، پلی پروپیلن و PVC-U با دیواره ساختمند (تمدید ۱۴۰۱)', code: 'ISIRI 9116-3' },
+  { file: 'isiri-9116-renewal', id: RENEWAL_ID, title: RENEWAL_TITLE, code: 'ISIRI 9116-3' },
   { file: 'isiri-9116-license', id: 'certisiri9116licz00000000', title: 'پروانه علامت استاندارد اجباری لوله پلی اتیلن دیواره ساختمند (کاروگیت)', code: 'ISIRI 9116-3' },
   { file: 'qc-test-report', id: 'certqctestreportz00000000', title: 'گواهی کنترل کیفیت و گزارش آزمون لوله کاروگیت ۳۱۵ SN8', code: 'ISIRI 9116-3 · DIN 16961-2' },
 ];
@@ -312,6 +315,42 @@ export async function syncCertificates() {
     prisma.siteSettings.create({ data: { key: CERTIFICATES_KEY, value: new Date().toISOString(), type: 'text' } }),
   ]);
   return `${ours.length} certificates added`;
+}
+
+const RENEWAL_FIX_KEY = 'cert_renewal_2026_12';
+const OLD_RENEWAL_IMAGE = '/media/certisiri9116renewz000000.webp';
+const OLD_RENEWAL_TITLE = 'پروانه علامت استاندارد اجباری لوله‌های پلی اتیلن، پلی پروپیلن و PVC-U با دیواره ساختمند (تمدید ۱۴۰۱)';
+
+/**
+ * عکس قبلی پروانه تمدید ۱۴۰۱ کم‌رنگ و بی‌قاب بود و متنش با پروانه واقعی نمی‌خواند؛ اسکن اصلی جایش می‌نشیند.
+ * id تازه (نه بازنویسی همان ردیف) چون /media کش یک‌ساله immutable دارد. عنوان فقط اگر ادمین عوضش نکرده باشد.
+ */
+export async function syncRenewalCertificate() {
+  if (await prisma.siteSettings.findUnique({ where: { key: RENEWAL_FIX_KEY }, select: { key: true } })) return 'already done';
+  const setting = await prisma.siteSettings.findUnique({ where: { key: 'certificates' } });
+  let list: { title: string; titleEn?: string; code: string; image: string }[] = [];
+  try {
+    const parsed = JSON.parse(setting?.value || '[]');
+    if (Array.isArray(parsed)) list = parsed;
+  } catch {}
+
+  let result = 'old renewal image not in use';
+  if (list.some((c) => c.image === OLD_RENEWAL_IMAGE)) {
+    if (!(await prisma.media.findUnique({ where: { id: RENEWAL_ID }, select: { id: true } }))) {
+      const data = await readFile(path.join(CERT_DIR, 'isiri-9116-renewal.webp'));
+      const { width, height } = await sharp(data).metadata();
+      await prisma.media.create({ data: { id: RENEWAL_ID, data: new Uint8Array(data), mime: 'image/webp', size: data.length, width, height, originalName: 'certificate-isiri-9116-renewal.webp' } });
+    }
+    const value = JSON.stringify(list.map((c) => {
+      if (c.image !== OLD_RENEWAL_IMAGE) return c;
+      const renamed = c.title === OLD_RENEWAL_TITLE ? { title: RENEWAL_TITLE, titleEn: RENEWAL_TITLE_EN } : {};
+      return { ...c, ...renamed, image: `/media/${RENEWAL_ID}.webp` };
+    }));
+    await prisma.siteSettings.update({ where: { key: 'certificates' }, data: { value } });
+    result = 'renewal certificate image replaced';
+  }
+  await prisma.siteSettings.create({ data: { key: RENEWAL_FIX_KEY, value: new Date().toISOString(), type: 'text' } });
+  return result;
 }
 
 const BRAND_SPELLING_KEY = 'brand_spelling_2026_11';
